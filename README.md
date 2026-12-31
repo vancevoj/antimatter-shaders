@@ -22,7 +22,7 @@ You do not need Iris or OptiFine. Iris and Oculus do not work next to Antimatter
 
 ## Source code
 
-Every Minecraft version and mod loader has a branch of its own. Each one is built against the branch of the same name of [Antimatter](https://github.com/vancevoj/antimatter), and its README says how.
+Every Minecraft version and mod loader has a branch of its own. Each one is built against [Antimatter](https://github.com/vancevoj/antimatter) for the same Minecraft version and mod loader, and its README says how.
 
 | Branch | Minecraft | Mod loader | Version |
 |---|---|---|---|
