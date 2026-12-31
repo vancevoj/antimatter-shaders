@@ -61,7 +61,8 @@
     "vk.DestroyedBlockMixin",
     "vk.DestroyedViewMixin",
     "vk.LandCountAccess",
-    "vk.LandPassMixin"
+    "vk.LandPassMixin",
+    "vk.LandMeshMixin"
   ],
   "injectors": {
     "defaultRequire": 0

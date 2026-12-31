@@ -45,6 +45,11 @@ public final class LandPass {
         if (p.with) Arrays.fill(p.runs, 0);
     }
 
+    /** The section is done: what else this thread builds is no land of a section. */
+    public static void end() {
+        if (LandData.COLOURED) MINE.get().with = false;
+    }
+
     private static LandPass mine() {
         LandPass p = LandData.COLOURED ? MINE.get() : null;
         return p != null && p.with ? p : null;
@@ -73,7 +78,7 @@ public final class LandPass {
         }
     }
 
-    /** A finished layer: records of 32 bytes a face, behind them 128 bytes for every kind of face. */
+    /** A finished layer, its faces in the order in which they were written: records of 32 bytes a face, behind them 128 bytes for every kind of face. */
     public static void fill(ChunkSectionLayer layer, MeshData mesh) {
         LandPass p = mine();
         if (p != null) p.write(layer, mesh);
