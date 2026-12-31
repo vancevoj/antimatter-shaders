@@ -1,0 +1,5 @@
+Manifest-Version: 1.0
+Implementation-Title: Antimatter Shaders
+Implementation-Version: 0.5.1
+MixinConfigs: antimatter_shaders.mixins.json
+

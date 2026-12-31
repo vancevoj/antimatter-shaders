@@ -1,0 +1,9 @@
+# Packs that draw their full size when Fast Rendering is on Auto: they went wrong with a smaller picture in the flicker test, or have not been through it yet.
+# One file name a line, without .zip. Only letters and digits count. Another version of the pack is not meant. A size the player chooses is used all the same.
+ink-wash-shaderpack
+Epoch_Shader_v1.3.3
+VECTOR_v1.4.0
+exposa_5_release_new
+_BTB_Back_To_Basics_1.1.1
+Alpha_Piscium_v2.0.0-Beta1
+MCVHSV2

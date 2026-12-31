@@ -1,0 +1,25 @@
+modLoader="lowcodefml"
+loaderVersion="[47,)"
+license="LicenseRef-PolyForm-Shield-1.0.0"
+issueTrackerURL="https://github.com/vancevoj/antimatter/issues"
+[[mods]]
+modId="antimatter_shaders"
+version="0.5.1"
+displayName="Antimatter Shaders"
+displayURL="https://vancevoj.com"
+logoFile="antimatter_shaders-logo.png"
+authors="vancevoj"
+displayTest="IGNORE_ALL_VERSION"
+description="Client shader packs for Antimatter. Includes Cinema and Vivid."
+[[dependencies.antimatter_shaders]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.antimatter_shaders]]
+modId="antimatter"
+mandatory=true
+versionRange="[0.5.11,)"
+ordering="AFTER"
+side="CLIENT"
