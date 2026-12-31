@@ -1,0 +1,10 @@
+[
+  {
+    "modid": "antimatter_shaders",
+    "name": "Antimatter Shaders",
+    "version": "0.5.1",
+    "mcversion": "1.8.9",
+    "logoFile": "antimatter_shaders-logo.png",
+    "description": "Client shader packs for Antimatter. Choose Cinema or Vivid in Video Settings."
+  }
+]
