@@ -2720,6 +2720,7 @@ public final class Pipeline {
         if (!deferredThisFrame) {
             beforeLayer(false, true);
         }
+        if (ee.vance.amshaders.compat.Veil.PRESENT) targets.keepDepth(worldDepth());
         bindDefault();
         Hand.depthRange();
         Hand.pass = Hand.TRANSLUCENT;
@@ -2730,9 +2731,17 @@ public final class Pipeline {
         if (GpuPasses.ON) GpuPasses.mark("hand");
     }
 
+    /** Something of the hand was drawn at the game's own moment: its depth counts too. */
+    public void handDrawn() {
+        if (!handActive || !ee.vance.amshaders.compat.Veil.PRESENT) return;
+        targets.keepDepth(worldDepth());
+        bindDefault();
+    }
+
     public void afterHand() {
         if (handActive) {
             GL11C.glDepthRange(0.0, 1.0);
+            if (ee.vance.amshaders.compat.Veil.PRESENT) targets.giveDepthBack(worldDepth());
             handActive = false;
             Hand.pass = Hand.NONE;
         }

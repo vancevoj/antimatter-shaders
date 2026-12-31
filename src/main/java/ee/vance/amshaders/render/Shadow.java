@@ -50,7 +50,7 @@ import java.util.regex.Pattern;
  * per game tick while time runs; {@link FrameState#shadowStepDegrees} can coarsen that), the camera crossed a
  * shadowIntervalSize cell (inside one cell the map's
  * content in its own space is the same, the matrices only slide), a section mesh inside the shadow box changed, or,
- * when a watched value changes. Time-only updates can wait up to two ticks under the limits in {@link #canHold}. Reuse the
+ * when a watched value changes. With Shadow Reuse off in Video Settings it is drawn in every frame. Time-only updates can wait up to two ticks under the limits in {@link #canHold}. Reuse the
  * last map. Render thread only; nothing allocates per frame.
  */
 final class Shadow {
@@ -112,6 +112,8 @@ final class Shadow {
      * The programs of the light write into images or buffers (what they find goes into voxels, lists of lights): every
      * frame needs all of them, whole, casters included.
      */
+    private boolean stores = EVERY_FRAME;
+    /** The whole map is drawn in every frame: the pack stores something with it, or Shadow Reuse is off in Video Settings. */
     private boolean every = EVERY_FRAME;
     private List<ShaderPack.Program> programs;
 
@@ -416,7 +418,7 @@ final class Shadow {
                 declColor[k] |= p.compute.info.shadow.colors[k].used;
                 read |= declColor[k];
             }
-            every |= p.compute.light;
+            stores |= p.compute.light;
             read |= p.compute.light || p.compute.info.shadow.on;
         }
         // no shadow program but a live program reads shadow depth: a depth map is drawn anyway (as Iris does, measured
@@ -1118,6 +1120,13 @@ final class Shadow {
         long previousTick = tickNow;
         tickNow = mc.level == null ? 0 : mc.level.getGameTime();
         tickNs = mc.level == null ? 50_000_000L : Math.max(1_000_000L, mc.level.tickRateManager().nanosecondsPerTick());
+        boolean each = stores || !ee.vance.amshaders.ShaderTrials.shadowReuse();
+        if (each != every) {   // what the map holds is another thing now (with casters or without): begin with a whole one
+            every = each;
+            part = -1;
+            swapReady = valid = false;
+            retryAt = 0;
+        }
         if (part >= 0) {
             return STEP;
         }

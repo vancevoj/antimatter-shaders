@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShadowSweepTest {
-    /** The scene of plain/check/casters.py: the player at -1443.5 120 308.5 looks along +z and 25 degrees down. Place, width, height. */
+    /** The player at -1443.5 120 308.5 looks along +z and 25 degrees down. Place, width, height. */
     private static final double[][] SCENE = {{-1441, 120, 314, 0.9, 1.4}, {-1444, 120, 314, 0.6, 1.95}, {-1446.5, 120, 314, 0.6, 1.95}, {-1449, 120, 314, 0.5, 1.975},
             {-1438.5, 120, 315, 0.6, 2.9}, {-1441, 124, 316, 0.9, 0.5}};
     private static final double X = -1443.5, Y = 121.62, Z = 308.5;

@@ -1385,6 +1385,11 @@ public final class Shaders {
         }
     }
 
+    /** A held block that is seen through was drawn after the world. */
+    public static void handDrawn() {
+        if (frameActive) pipeline.handDrawn();
+    }
+
     public static void endWorld() {
         bobMoved = false; // a frame whose bobbing was not seen never gets an old one
         if (making != null) onTheSide();
