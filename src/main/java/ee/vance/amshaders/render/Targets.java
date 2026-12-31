@@ -511,6 +511,18 @@ public final class Targets {
     }
 
     /** Copies the depth of {@code mainDepth} into {@code into} (same size and format). Leaves no framebuffer bound. */
+    /** The world's depth while another mod may write over it ({@link ee.vance.amshaders.compat.Veil}). */
+    private int keptDepth;
+
+    void keepDepth(int from) {
+        if (keptDepth == 0) keptDepth = depthTexture(width, height);
+        copyDepth(from, keptDepth);
+    }
+
+    void giveDepthBack(int into) {
+        if (keptDepth != 0) copyDepth(keptDepth, into);
+    }
+
     public void copyDepth(int mainDepth, int into) {
         if (copyRead == 0) {
             copyRead = GlStateManager.glGenFramebuffers();
@@ -608,6 +620,8 @@ public final class Targets {
         }
         if (depthTex1 != 0) GlStateManager._deleteTexture(depthTex1);
         if (depthTex2 != 0) GlStateManager._deleteTexture(depthTex2);
+        if (keptDepth != 0) GlStateManager._deleteTexture(keptDepth);
+        keptDepth = 0;
         if (worldDepth != 0) GlStateManager._deleteTexture(worldDepth);
         depthTex1 = 0;
         depthTex2 = 0;
@@ -624,7 +638,7 @@ public final class Targets {
         if (!allocated) return 0;
         long n = 0;
         for (Buffer b : buffers) if (b != null && b.a != 0) n += (long) b.width(width) * b.height(height) * texel(b.internal) * (b.b != 0 ? 2 : 1);
-        for (int d : new int[]{depthTex1, depthTex2, worldDepth, skyDepth, surfaceDepth, presentColor, skySamples}) if (d != 0) n += 4L * width * height;
+        for (int d : new int[]{depthTex1, depthTex2, keptDepth, worldDepth, skyDepth, surfaceDepth, presentColor, skySamples}) if (d != 0) n += 4L * width * height;
         return n;
     }
 

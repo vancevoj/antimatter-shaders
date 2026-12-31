@@ -1,7 +1,7 @@
 {
   "minecraft": "1.21.1",
   "loader": "fabric",
-  "version": "0.5.0",
-  "jar": "antimatter-shaders-fabric-1.21.1-0.5.0.jar",
+  "version": "0.5.1",
+  "jar": "antimatter-shaders-fabric-1.21.1-0.5.1.jar",
   "rename": true
 }

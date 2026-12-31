@@ -127,5 +127,6 @@ abstract class GameRendererShadersMixin {
             return;
         }
         original.call(renderer, partialTick, poseStack, buffer, player, light);
+        if (Hand.pass == Hand.TRANSLUCENT) Shaders.handDrawn();
     }
 }
