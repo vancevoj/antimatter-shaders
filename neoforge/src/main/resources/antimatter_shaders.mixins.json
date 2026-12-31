@@ -1,0 +1,43 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ee.vance.amshaders.mixin",
+  "plugin": "ee.vance.amshaders.plain.Others",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GameRendererShadersMixin",
+    "TerrainSampleMixin",
+    "LevelRendererShadersMixin",
+    "RenderTargetShadersMixin",
+    "MinecraftShadersMixin",
+    "ShaderInstanceAccessor",
+    "ShaderInstanceStagesMixin",
+    "GameRendererGbuffersMixin",
+    "BufferBuilderTagMixin",
+    "BufferSourceShadersMixin",
+    "EntityRenderDispatcherShadersMixin",
+    "BlockEntityRenderDispatcherShadersMixin",
+    "ItemInHandRendererShadersMixin",
+    "ParticleEngineShadersMixin",
+    "RenderSystemShadersMixin",
+    "GlStateManagerShadersMixin",
+    "GameRendererHandAccessor",
+    "VideoSettingsShadersMixin",
+    "OptionsScreenShadersMixin",
+    "GuiShadersMixin",
+    "NoticeMixin",
+    "ScreenEffectShadersMixin",
+    "TextureAtlasAccessor",
+    "AtlasUpload",
+    "ImagePixels",
+    "AtlasBlendMixin",
+    "RenderStateShardAccessor",
+    "EntityRendererShadowMixin",
+    "ItemRendererShadersMixin",
+    "TextureManagerAccessor",
+    "LampsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

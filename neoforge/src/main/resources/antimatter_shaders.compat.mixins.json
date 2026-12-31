@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "ee.vance.amshaders.mixin.compat",
+  "plugin": "ee.vance.amshaders.mixin.compat.CompatPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

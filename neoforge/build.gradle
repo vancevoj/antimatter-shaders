@@ -1,0 +1,113 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+group = 'ee.vance.amshaders'
+version = "${minecraft_version}-${mod_version}"
+base {
+    archivesName = 'antimatter-shaders'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Antimatter: compiled against its mod jar, run with its release jar in run/mods (the early part needs the release layout).
+def amDir = file((project.findProperty('amDir') ?: antimatter_dir).toString())
+// The jar that was built last counts.
+def newest = { String dir, String name -> def all = fileTree(new File(amDir, dir)).matching { include name }.files; files(all ? [all.max { it.lastModified() }] : []) }
+def amModJar = newest('build/modjar', 'antimatter-*-mod.jar')
+def amReleaseJar = newest('build/libs', 'antimatter-*.jar')
+
+neoForge {
+    version = neoforge_version
+
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+
+    runs {
+        configureEach {
+            gameDirectory = project.file((project.findProperty('amGameDir') ?: 'run').toString())
+            systemProperty 'forge.logging.console.level', 'info'
+        }
+        client {
+            client()
+            jvmArguments.addAll((project.findProperty('amJvmArgs') ?: '-Xmx3G').toString().split(' ').findAll { !it.isBlank() })
+            programArguments.addAll((project.findProperty('amGameArgs') ?: '').toString().split(' ').findAll { !it.isBlank() })
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    compileOnly amModJar
+    compileOnly amReleaseJar // its early part holds the drawing of the settings (Glow), which our screens use too
+    // Distant Horizons' published API (its com.seibel.distanthorizons.api and coreapi packages, LGPL, taken from the
+    // DH 3.4.1 jar): compile only, the add-on links to it at runtime only when DH is installed
+    compileOnly files('libs/distanthorizons-api-3.4.1.jar')
+    // classes the tests load (the add-on's shader instances implement Antimatter's API types)
+    testRuntimeOnly amModJar
+    testRuntimeOnly amReleaseJar // its early part: the switches of the core read it
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Plain unit tests may use Minecraft types that need no bootstrap.
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+
+test {
+    useJUnitPlatform()
+    if (project.hasProperty('packs')) systemProperty 'packs', project.property('packs').toString() // SameTextsTest: every pack of that folder
+    maxHeapSize = '2g'
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+        showStandardStreams = true
+    }
+}
+
+// The dev run needs Antimatter as a mod: its release jar is copied into the run's mods folder.
+tasks.register('antimatterIntoRun', Copy) {
+    from amReleaseJar
+    into project.file((project.findProperty('amGameDir') ?: 'run').toString() + '/mods')
+    doFirst {
+        project.fileTree(project.file((project.findProperty('amGameDir') ?: 'run').toString() + '/mods')).matching { include 'antimatter-*.jar' }.each { it.delete() }
+    }
+}
+tasks.matching { it.name == 'runClient' || it.name == 'prepareClientRun' }.configureEach { dependsOn 'antimatterIntoRun' }
+
+tasks.named('processResources', ProcessResources).configure {
+    var props = [
+        mod_id         : mod_id,
+        mod_name       : mod_name,
+        version        : version,
+        loader_range   : loader_range,
+        minecraft_range: minecraft_range,
+        minecraft_version: minecraft_version,
+        neoforge_range : neoforge_range,
+        antimatter_least : antimatter_least
+    ]
+    inputs.properties props
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand props
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation'
+}

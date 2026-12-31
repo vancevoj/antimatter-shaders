@@ -1,0 +1,63 @@
+modLoader = "javafml"
+loaderVersion = "${loader_range}"
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+issueTrackerURL = "https://github.com/vancevoj/antimatter/issues"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${version}"
+displayName = "${mod_name}"
+displayURL = "https://vancevoj.com"
+logoFile = "antimatter_shaders-logo.png"
+logoBlur = true
+authors = "vancevoj"
+description = '''
+The fastest your shaders will ever be. Play with your favorite shader packs at much higher FPS. Add-on for Antimatter.
+
+Loads shader packs made for OptiFine and Iris and runs them through Antimatter's terrain renderer. The terrain and shadow passes draw from its compact chunk buffers with its culling, and the shadow map is redrawn in parts over several frames instead of all at once. Render Scale and Shadow Quality lower the load on integrated graphics. Packs that support Distant Horizons shade its terrain too.
+
+Put packs in the shaderpacks folder or drop them on the Shader Packs screen. O opens the pack list, K turns shaders on or off.
+'''
+
+[[mixins]]
+config = "antimatter_shaders.mixins.json"
+
+[[mixins]]
+config = "antimatter_shaders.compat.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforge_range}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_range}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "antimatter"
+type = "required"
+versionRange = "[${minecraft_version}-${antimatter_least},)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "iris"
+type = "incompatible"
+reason = "Antimatter Shaders is the shader pack loader on Antimatter. Remove iris."
+versionRange = "*"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "oculus"
+type = "incompatible"
+reason = "Antimatter Shaders is the shader pack loader on Antimatter. Remove oculus."
+versionRange = "*"
+ordering = "NONE"
+side = "CLIENT"
