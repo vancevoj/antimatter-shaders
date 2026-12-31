@@ -79,6 +79,19 @@ public final class ShaderTrials {
         }
     }
 
+    /** Shadow Reuse of Video Settings: whether the shadow map of the land may serve more than one frame while the light or the camera moves. True with a core from before the setting. */
+    public static boolean shadowReuse() {
+        if (!sharedReuse) return true;
+        try {
+            return ShaderBridge.shadowReuse();
+        } catch (NoSuchMethodError | NoClassDefFoundError olderCore) {
+            sharedReuse = false; // asked every frame: fail once
+            return true;
+        }
+    }
+
+    private static volatile boolean sharedReuse = true;
+
     private static volatile boolean sharedFast = true;
 
     /** Benchmark: store the shadow quality measured for this renderer; false with an older core. */
