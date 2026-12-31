@@ -1,0 +1,19 @@
+import antimatter.build.Addon
+
+// How it is built is in buildSrc/src/main/java/antimatter/build/Addon.java.
+plugins {
+    id 'base'
+    id 'jvm-toolchains'
+}
+
+def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) }.map { it.metadata.installationPath.asFile.toPath() }
+def antimatter = file(project.findProperty('amDir') ?: antimatter_dir).toPath()
+def root = projectDir.toPath()
+
+def addon = tasks.register('addon') {
+    group = 'build'
+    description = 'Builds Antimatter Shaders into build.'
+    // always built again: it depends on what lies in the folder of Antimatter
+    doLast { logger.lifecycle('build/' + Addon.build(root, antimatter, jdk.get()).fileName) }
+}
+tasks.named('assemble') { dependsOn addon }

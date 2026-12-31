@@ -49,7 +49,7 @@ import java.util.regex.Pattern;
  *
  * <p>The land's part is drawn again only when it can look different: the light turned or a shadow program reads values
  * that move, the camera went to another cell of shadowIntervalSize (inside a cell only the matrices slide), all that at
- * most every second game tick, or a section in the box changed. Entities come on top of it in every frame
+ * most every second game tick, or a section in the box changed. With Shadow Reuse off in Video Settings all of it is drawn in every frame. Entities come on top of it in every frame
  * ({@link Casters}). Packs whose shadow programs or shadowcomp store something (voxels, floodfill) get all of it in
  * every frame, as they expect. Render thread.
  */
@@ -94,6 +94,8 @@ final class ShadowMap {
 
     /** Something is stored while the map is drawn: it has to be drawn every frame. */
     private boolean stores;
+    /** All of it in every frame, also because Shadow Reuse is off in Video Settings. */
+    private boolean each;
     /** Values that move with time are read: once a tick. */
     private boolean clock;
     private final Set<String> moving = new ConcurrentSkipListSet<>();
@@ -221,7 +223,7 @@ final class ShadowMap {
         StringBuilder reads = new StringBuilder();
         for (Targets.Buffer b : colors) if (b != null) reads.append(" shadowcolor").append(b.index).append('(').append(b.about.format).append(')');
         Log.info("Shadow map " + resolution + ", distance " + about.distance + (about.depthRead[1] ? ", with shadowtex1" : "") + reads + ", drawn "
-                + (stores || every ? "every frame (the pack stores something with it)" : clock ? "once a tick (reads " + moving + ")" : "when light, place or land change"));
+                + (stores || every ? "every frame (the pack stores something with it)" : !ee.vance.amshaders.ShaderTrials.shadowReuse() ? "every frame (Shadow Reuse is off)" : clock ? "once a tick (reads " + moving + ")" : "when light, place or land change"));
     }
 
     /** What only changes with the light, the camera's place or never. */
@@ -338,7 +340,7 @@ final class ShadowMap {
 
     /** Whether this pack's map can be made in slices: nothing looks at it or adds to it on the way. */
     private boolean slices() {
-        if (stores || every || about.fov > 0 || !screens.group("shadow").isEmpty() || !screens.group("shadowcomp").isEmpty() || Watch.off("slices")) return false;
+        if (each || about.fov > 0 || !screens.group("shadow").isEmpty() || !screens.group("shadowcomp").isEmpty() || Watch.off("slices")) return false;
         for (Targets.Buffer b : colors) if (b != null && (b.paired || !b.about.clear)) return false;
         return true;
     }
@@ -465,6 +467,11 @@ final class ShadowMap {
         lastFrame = now;
         fresh = false;
         if (job != null && job.done) take();
+        boolean all = stores || every || !ee.vance.amshaders.ShaderTrials.shadowReuse();
+        if (all != each) {   // what the map holds is another thing now (with entities or without)
+            each = all;
+            valid = false;
+        }
         long age = ticks - tick;
         boolean turned = s.shadowTurn != turn, moved = s.shadowCellX != cellX || s.shadowCellY != cellY || s.shadowCellZ != cellZ;
         boolean time = turned || age != 0 && (clock || blocks());
@@ -473,7 +480,7 @@ final class ShadowMap {
         // with, and a map a few blocks off the middle shows the same shadows.
         boolean wait = age >= 0 && age <= 1 && now - drawnAt < 55_000_000L && ((s.shadowTurn ^ turn) & 1) == 0 && Math.abs(s.shadowCameraAngle() - angle) * Math.PI * resolution <= 0.4
                 && Math.abs(s.shadowCellX - cellX) <= 8 && Math.abs(s.shadowCellY - cellY) <= 8 && Math.abs(s.shadowCellZ - cellZ) <= 8;
-        boolean at = !valid || every || stores, later = (moved || time) && !wait;
+        boolean at = !valid || each, later = (moved || time) && !wait;
         if (!at) {
             double d = SectionDraws.changedSince(version, s.camX, s.camZ);
             at = d < NEAR;
@@ -514,7 +521,7 @@ final class ShadowMap {
         FrameState s = r.state;
         if (depth0 == null) due = true;
         images();
-        boolean each = stores || every, any = Casters.any(about);
+        boolean any = Casters.any(about);
         if (due) {
             screens.steps("shadow");
             draw(s, any ? each ? World.LIGHT : blocks() ? World.LIGHT_BLOCKS : 0 : 0);

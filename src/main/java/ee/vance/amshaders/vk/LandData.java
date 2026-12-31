@@ -31,7 +31,7 @@ public final class LandData {
     private static volatile boolean on;
     /** Has been on in this session: until then no block has to look what its section began with. */
     private static volatile boolean used;
-    /** NeoForge keeps a colour of its own in every corner (+ 20) and an alpha in every face (+ 4). Its build turns this on (neoforge/versions/26.4.1/edits.py). */
+    /** NeoForge keeps a colour of its own in every corner (+ 20) and an alpha in every face (+ 4). Its build turns this on. */
     public static final boolean COLOURED = true;
     private static final ThreadLocal<LandData> MINE = ThreadLocal.withInitial(LandData::new);
 

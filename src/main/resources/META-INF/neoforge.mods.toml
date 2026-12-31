@@ -2,7 +2,7 @@ license = "LicenseRef-PolyForm-Shield-1.0.0"
 issueTrackerURL = "https://github.com/vancevoj/antimatter/issues"
 [[mods]]
 modId = "antimatter_shaders"
-version = "0.5.0"
+version = "0.5.1"
 displayName = "Antimatter Shaders"
 displayURL = "https://vancevoj.com"
 iconFile = "antimatter_shaders-logo.png"
