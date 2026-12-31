@@ -22,16 +22,12 @@ You do not need Iris or OptiFine. Iris and Oculus do not work next to Antimatter
 
 ## Source code
 
-Every Minecraft version and mod loader has a branch of its own. Each one is built against [Antimatter](https://github.com/vancevoj/antimatter) for the same Minecraft version and mod loader, and its README says how.
+Every Minecraft version has a branch of its own, with the editions for Fabric, NeoForge and without a mod loader in it. It is built against [Antimatter](https://github.com/vancevoj/antimatter) for the same Minecraft version, and its README says how.
 
-| Branch | Minecraft | Mod loader | Version |
+| Branch | Minecraft | Editions | Version |
 |---|---|---|---|
-| [`26.4.1-neoforge`](../../tree/26.4.1-neoforge) | 26.4.1 | NeoForge | 0.5.1 |
-| [`26.4.1-fabric`](../../tree/26.4.1-fabric) | 26.4.1 | Fabric | 0.5.1 |
-| [`26.4.1-standalone`](../../tree/26.4.1-standalone) | 26.4.1 | none, a double-click installer | 0.5.1 |
-| [`1.21.1-neoforge`](../../tree/1.21.1-neoforge) | 1.21.1 | NeoForge | 0.5.1 |
-| [`1.21.1-fabric`](../../tree/1.21.1-fabric) | 1.21.1 | Fabric | 0.5.1 |
-| [`1.21.1-standalone`](../../tree/1.21.1-standalone) | 1.21.1 | none, a double-click installer | 0.5.1 |
+| [`26.4.1`](../../tree/26.4.1) | 26.4.1 | Fabric, NeoForge, and a double-click installer without a mod loader | 0.5.1 |
+| [`1.21.1`](../../tree/1.21.1) | 1.21.1 | Fabric, NeoForge, and a double-click installer without a mod loader | 0.5.1 |
 
 What changed from version to version is in the [changelog](CHANGELOG.md).
 
