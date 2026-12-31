@@ -1,5 +1,14 @@
 # Antimatter Shaders changelog
 
+## 0.5.1 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+Goes with Antimatter 0.6.3.
+
+- New setting Shadow Reuse in Antimatter's Video Settings. Until now the shadows of the land were drawn only every few frames, and there was no way to turn that off. With it off, which is the default now, the whole shadow map is drawn in every frame, as the pack was made for. The preset Performance keeps it on, because it is faster.
+- Shader packs draw every pixel with the presets Default and Best Graphics. "Fast Rendering", which draws a smaller picture and enlarges it, is called Shader Upscaling now and is only on with the preset Performance.
+- Fabric 26.4.1 with Fabric API: blocks no longer glow or look wrong because they carry the look of another block. This was so with every shader pack. ([#2](https://github.com/vancevoj/antimatter-shaders/issues/2))
+- 1.21.1 with Sable or Create Aeronautics: no more trail and blur with Shader Upscaling on AMD graphics under Linux. ([#1](https://github.com/vancevoj/antimatter-shaders/issues/1))
+
 ## 0.5.0 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 Requires Antimatter 0.5.11 or newer. Tested with Antimatter 0.6.1.

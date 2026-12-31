@@ -26,12 +26,12 @@ Every Minecraft version and mod loader has a branch of its own. Each one is buil
 
 | Branch | Minecraft | Mod loader | Version |
 |---|---|---|---|
-| [`26.4.1-neoforge`](../../tree/26.4.1-neoforge) | 26.4.1 | NeoForge | 0.5.0 |
-| [`26.4.1-fabric`](../../tree/26.4.1-fabric) | 26.4.1 | Fabric | 0.5.0 |
-| [`26.4.1-standalone`](../../tree/26.4.1-standalone) | 26.4.1 | none, a double-click installer | 0.5.0 |
-| [`1.21.1-neoforge`](../../tree/1.21.1-neoforge) | 1.21.1 | NeoForge | 0.5.0 |
-| [`1.21.1-fabric`](../../tree/1.21.1-fabric) | 1.21.1 | Fabric | 0.5.0 |
-| [`1.21.1-standalone`](../../tree/1.21.1-standalone) | 1.21.1 | none, a double-click installer | 0.5.0 |
+| [`26.4.1-neoforge`](../../tree/26.4.1-neoforge) | 26.4.1 | NeoForge | 0.5.1 |
+| [`26.4.1-fabric`](../../tree/26.4.1-fabric) | 26.4.1 | Fabric | 0.5.1 |
+| [`26.4.1-standalone`](../../tree/26.4.1-standalone) | 26.4.1 | none, a double-click installer | 0.5.1 |
+| [`1.21.1-neoforge`](../../tree/1.21.1-neoforge) | 1.21.1 | NeoForge | 0.5.1 |
+| [`1.21.1-fabric`](../../tree/1.21.1-fabric) | 1.21.1 | Fabric | 0.5.1 |
+| [`1.21.1-standalone`](../../tree/1.21.1-standalone) | 1.21.1 | none, a double-click installer | 0.5.1 |
 
 What changed from version to version is in the [changelog](CHANGELOG.md).
 
