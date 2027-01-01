@@ -1372,7 +1372,7 @@ final class Shadow {
         if (!valid) {
             return redraws == 0 ? 1 : frames >= retryAt ? 6 : 0;
         }
-        if (every) {
+        if (every || ee.vance.amshaders.compat.Sable.any()) { // a ship moves in every frame
             return 7;
         }
         if (s.shadowCellX != drawnX || s.shadowCellY != drawnY || s.shadowCellZ != drawnZ) {
@@ -1572,6 +1572,13 @@ final class Shadow {
         int drawn = parts > 1
                 ? ShaderBridge.drawTerrain(s.shadowModelView, s.shadowProjection, s.camX, s.camY, s.camZ, limit, rt, inst, flags, part, parts)
                 : ShaderBridge.drawTerrain(s.shadowModelView, s.shadowProjection, s.camX, s.camY, s.camZ, limit, rt, inst, flags);
+        if (part == 0 && ee.vance.amshaders.compat.Sable.any()) {
+            inst.setDefaultUniforms(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, s.shadowModelView, s.shadowProjection, Minecraft.getInstance().getWindow());
+            inst.apply();
+            GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, inst instanceof PackInstance pi ? fboFor(pi.drawBuffers) : fbo(0, 0, 0, draw.depth0));
+            ee.vance.amshaders.compat.Sable.draw(rt, inst, s.camX, s.camY, s.camZ, s.shadowModelView, s.shadowProjection);
+            inst.clear();
+        }
         Blending.restore();
         // back to culling: the render types of the world pass only switch it off (their clear never switches it back on),
         // so left off it drew every block's back faces, seen through cutout holes (copper grates, leaves)
