@@ -155,6 +155,7 @@ public final class Hand {
         int offset = r.passOffset;
         r.matrices(Renderer.classic(PROJECTION.getMatrix(new Matrix4f()), new Matrix4f()), new Matrix4f(), Renderer.VIEW, r.state.camX, r.state.camY, r.state.camZ, r.targets.width, r.targets.height);
         r.world.hand = half == 0 ? World.HAND_SOLID : World.HAND_BLENDED;
+        PackPass.Kept world = r.pass.keep();
         if (r.world.tags != null) r.world.tags.sync(r.world);
         try {
             r.world.next(half == 0 ? Role.HAND : Role.HAND_WATER);
@@ -162,7 +163,7 @@ public final class Hand {
             r.world.far = FAR;
             r.enter(false, half == 1);
             var target = mc.gameRenderer.mainRenderTarget();
-            // A front of its own for the same pass: what the world left bound stays the world's.
+            // A front of its own for the same pass: what the world left bound stays the world's, and is put back below.
             RenderPass pass = new FrontendRenderPass(r.pass, (FrontendGpuDevice) RenderSystem.getDevice(), RenderPassLayouts.COLOR_DEPTH, () -> {
             }, new RenderPass.RenderArea(0, 0, r.targets.width, r.targets.height), List.of(target.getColorTextureView(), target.getDepthTextureView()));
             RenderSystem.bindDefaultUniforms(pass);
@@ -172,6 +173,7 @@ public final class Hand {
             Log.warn("The hand: " + e);
             throw e;
         } finally {
+            r.pass.back(world);
             r.leave();
             r.world.near = 0;
             r.world.far = 1;

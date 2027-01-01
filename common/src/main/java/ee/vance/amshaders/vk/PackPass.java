@@ -180,7 +180,31 @@ public final class PackPass extends VulkanRenderPass {
 
     @Override
     public void setUniform(int index, Object value) {
-        uniforms.set(index, value);
+        give(index, value);
+    }
+
+    /** What the world had bound when somebody else begins to draw into this pass. */
+    record Kept(VulkanRenderPipeline pipeline, Choice choice, Object[] uniforms, GpuBufferSlice vertices, GpuBuffer indices, com.mojang.renderpearl.api.pipeline.IndexType type) {
+    }
+
+    /**
+     * The hand is drawn into the same pass with a front of its own. The world's front knows nothing of that: it gives its next values to the pipeline it has set last, and that one may have
+     * more of them than an item in the hand. An enchanted armor in view, and the game ended. So everything is put back as it was ({@link #back}).
+     */
+    Kept keep() {
+        return new Kept(pipeline, choice, uniforms.toArray(), vertexBuffer, indexBuffer, indexType);
+    }
+
+    void back(Kept k) {
+        pipeline = k.pipeline;
+        choice = k.choice;
+        uniforms.clear();
+        java.util.Collections.addAll(uniforms, k.uniforms);
+        vertexBuffer = k.vertices;
+        if (k.vertices != null) setVertexBuffer(0, k.vertices);
+        indexBuffer = k.indices;
+        indexType = k.type;
+        if (k.indices != null) setIndexBuffer(k.indices, k.type);
     }
 
     @Override
