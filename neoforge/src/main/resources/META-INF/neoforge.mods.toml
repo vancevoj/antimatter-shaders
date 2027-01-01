@@ -14,13 +14,13 @@ config = "antimatter_shaders.mixins.json"
 [[dependencies.antimatter_shaders]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.4.1.0-beta,)"
+versionRange = "[26.4.0.34-beta,)"
 ordering = "NONE"
 side = "CLIENT"
 [[dependencies.antimatter_shaders]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.4.1]"
+versionRange = "[26.4,26.4.1]"
 ordering = "NONE"
 side = "CLIENT"
 [[dependencies.antimatter_shaders]]
