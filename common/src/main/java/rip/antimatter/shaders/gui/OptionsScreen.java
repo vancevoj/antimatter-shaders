@@ -1,6 +1,7 @@
 package rip.antimatter.shaders.gui;
 
 import rip.antimatter.shaders.Log;
+import rip.antimatter.shaders.PackLock;
 import rip.antimatter.shaders.Progress;
 import rip.antimatter.shaders.Shaders;
 import rip.antimatter.shaders.pack.OptionMenu;
@@ -234,6 +235,11 @@ public final class OptionsScreen extends Screen {
             return null;
         }
         live.add(l);
+        if (l instanceof OptionButton b && PackLock.there(session.pack, b.option.name)) {
+            b.lock = new LockButton(b.option);
+            b.setWidth(colWidth - LockButton.WIDTH - 1);
+            live.add(b.lock);
+        }
         return l.widget();
     }
 
@@ -313,6 +319,7 @@ public final class OptionsScreen extends Screen {
 
     private final class OptionButton extends Widgets.StillButton implements Live {
         private final Options.Option option;
+        private LockButton lock;
 
         OptionButton(Options.Option option) {
             super(0, 0, colWidth, 20, Component.empty(), b -> ((OptionButton) b).step());
@@ -373,6 +380,57 @@ public final class OptionsScreen extends Screen {
         @Override
         public List<Component> tooltip() {
             return optionTooltip(option, clipped);
+        }
+    }
+
+    /** Behind the quality of our two packs while Best Graphics is on. What is chosen here stays from Apply on, so it is shown closed at once. */
+    private final class LockButton extends Widgets.StillButton implements Live {
+        static final int WIDTH = 13;
+        private final Options.Option option;
+
+        LockButton(Options.Option option) {
+            super(0, 0, WIDTH, 20, Component.empty(), b -> ((LockButton) b).turn());
+            this.option = option;
+            Glow.State state = new Glow.State();
+            if (themed) face((p, b, hot) -> Glow.lock(p, state, b.getX(), b.getY(), b.getWidth(), b.getHeight(), shut(), hot));
+        }
+
+        private boolean chosen() {
+            return !session.options().value(option.name).equals(PackLock.level(session.saved));
+        }
+
+        private boolean shut() {
+            return chosen() || PackLock.shut(session.pack);
+        }
+
+        private void turn() {
+            if (chosen()) {
+                session.options().set(option.name, PackLock.level(session.saved));
+                if (PackLock.shut(session.pack)) PackLock.set(session.pack, false);
+            } else PackLock.set(session.pack, !PackLock.shut(session.pack));
+            changed();
+        }
+
+        @Override
+        protected void label(GuiGraphicsExtractor g, Font font, int color) {
+            Pen p = Pen.of(g);
+            Glow.padlock(p, getX() + 3, getY() + 5, shut() ? 1 : 0, shut() ? 1 : .6f);
+            p.done();
+        }
+
+        @Override
+        public AbstractWidget widget() {
+            return this;
+        }
+
+        @Override
+        public void refresh() {
+            setMessage(Component.literal((shut() ? "Locked: " : "Not locked: ") + shortName(option)));
+        }
+
+        @Override
+        public List<Component> tooltip() {
+            return List.of(Component.literal(PackLock.help(shut())));
         }
     }
 
@@ -575,6 +633,7 @@ public final class OptionsScreen extends Screen {
             for (AbstractWidget w : slots) {
                 if (w != null) {
                     kids.add(w);
+                    if (w instanceof OptionButton b && b.lock != null) kids.add(b.lock);
                 }
             }
         }
@@ -589,6 +648,11 @@ public final class OptionsScreen extends Screen {
                     wd.setPosition(x0 + i * (colWidth + gap), top);
                     wd.extractRenderState(g);
                     drawn.add(wd);
+                    if (wd instanceof OptionButton b && b.lock != null) {
+                        b.lock.setPosition(wd.getRight() + 1, top);
+                        b.lock.extractRenderState(g);
+                        drawn.add(b.lock);
+                    }
                 }
             }
         }

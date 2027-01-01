@@ -2,6 +2,7 @@ package rip.antimatter.shaders.gui;
 
 import rip.antimatter.client.GlowUi;
 import rip.antimatter.early.Glow;
+import rip.antimatter.early.Tint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -52,10 +53,10 @@ final class Pen implements Glow.Canvas {
         at[n + 1] = y0;
         at[n + 2] = x1;
         at[n + 3] = y1;
-        argb[n] = tl;
-        argb[n + 1] = tr;
-        argb[n + 2] = bl;
-        argb[n + 3] = br;
+        argb[n] = Tint.light(tl);
+        argb[n + 1] = Tint.light(tr);
+        argb[n + 2] = Tint.light(bl);
+        argb[n + 3] = Tint.light(br);
         n += 4;
     }
 
@@ -66,7 +67,7 @@ final class Pen implements Glow.Canvas {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         if (scale != 1) g.pose().scale(scale, scale);
-        g.text(font, s, 0, 0, argb, false);
+        g.text(font, s, 0, 0, Tint.words(argb), false);
         g.pose().popMatrix();
     }
 

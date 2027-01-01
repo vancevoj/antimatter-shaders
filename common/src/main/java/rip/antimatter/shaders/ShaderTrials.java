@@ -52,6 +52,19 @@ public final class ShaderTrials {
         }
     }
 
+    private static volatile boolean sharedSmooth = true;
+
+    /** Anti-Aliasing of Video Settings. False with a core from before the setting. */
+    public static boolean antiAlias() {
+        if (!sharedSmooth) return false;
+        try {
+            return ShaderBridge.antiAlias();
+        } catch (NoSuchMethodError | NoClassDefFoundError olderCore) {
+            sharedSmooth = false; // asked every frame: fail once
+            return false;
+        }
+    }
+
     /** Shadow Reuse of Video Settings: whether the shadow map of the land may serve more than one frame while the light or the camera moves. True with a core from before the setting. */
     public static boolean shadowReuse() {
         if (!sharedReuse) return true;

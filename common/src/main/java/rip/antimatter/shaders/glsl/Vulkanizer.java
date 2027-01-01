@@ -731,6 +731,13 @@ final class Vulkanizer {
                     continue;
                 }
                 for (int i = t.close(f.at + 1) + 2; i < f.to - 2; i++) {
+                    if (t.is(i, "struct")) {   // one that is declared inside the function: what it holds are no variables
+                        int b = t.ident(i + 1) ? i + 2 : i + 1;
+                        if (t.is(b, "{")) {
+                            i = t.close(b);
+                        }
+                        continue;
+                    }
                     if (t.kind[i] != Toks.IDENT || t.kind[i + 1] != Toks.IDENT || t.kind[i - 1] != Toks.PUNCT) {
                         continue;
                     }

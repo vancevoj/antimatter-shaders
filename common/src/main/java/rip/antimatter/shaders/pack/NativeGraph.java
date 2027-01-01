@@ -62,7 +62,8 @@ final class NativeGraph {
             // Two more where it rains or snows: how much falls in front of the water, for the finish to put back on top of it.
             boolean falls = outside && spec.weather != null;
             if (falls) spec.defines.put("AM_FALL_MASK","1");
-            target(2, falls ? "RGBA8" : "RG8", 0, 0, 0, true);
+            // The third one also says how much of the water a see-through block in the hand hides. Nothing of the hand lies where rain does.
+            target(2, "RGBA8", 0, 0, 0, true);
         }
         target(FRAME, "RGBA16F", 0, spec.frame.width(), spec.frame.height(), false);
         for (int i = 0; i < plan.slots.size(); i++) {
@@ -116,9 +117,14 @@ final class NativeGraph {
         geometry(stone, "dh_terrain");
         geometry(fluid, "dh_water");
         // Animals, players, dropped things, chests and the hand stand in the same light as the land.
-        PackInfo.Program figure = program("gbuffers_entities", NativeStages.FIGURE, stages.figure(), 0);
+        PackInfo.Program figure = program("gbuffers_entities", NativeStages.FIGURE, stages.figure(false), 0);
         geometry(figure, "gbuffers_entities", "gbuffers_entities_translucent", "gbuffers_entities_glowing", "gbuffers_block", "gbuffers_block_translucent",
-                "gbuffers_hand", "gbuffers_hand_water");
+                "gbuffers_hand");
+        if (mrt) {
+            PackInfo.Program held = program("gbuffers_hand_water", NativeStages.FIGURE, stages.figure(true), color);
+            held.blend = Map.of(2, new PackInfo.Blend(false, 0x307, 1, 0x307, 1)); // two layers of glass hide what both of them do
+            geometry(held, "gbuffers_hand_water");
+        } else geometry(figure, "gbuffers_hand_water");
         // What is drawn after the water and hides it takes the mark of water away, or the finish would shade water in its place.
         PackInfo.Program dust = program("gbuffers_particles", NativeStages.FIGURE, stages.particle(mrt), color);
         if (mrt) dust.blend = replace;

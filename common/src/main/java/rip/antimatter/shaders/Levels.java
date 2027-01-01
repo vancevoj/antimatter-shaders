@@ -69,7 +69,7 @@ public final class Levels {
         return out.toString();
     }
 
-    private static boolean has(String pack) {
+    static boolean has(String pack) {
         return pack != null && BuiltIn.is(pack) && BuiltIn.ours(Shaders.packsDir(), pack);
     }
 
