@@ -240,7 +240,7 @@ public final class VulkanCompiler implements PackCompiler {
 
     private static Object spirv(String name, String text, Stage stage, int optimize) {
         long options = Shaderc.shaderc_compile_options_initialize();
-        ByteBuffer source = MemoryUtil.memUTF8(text, false), file = MemoryUtil.memUTF8(name), entry = MemoryUtil.memUTF8("main");
+        ByteBuffer source = MemoryUtil.memUTF8(text), file = MemoryUtil.memUTF8(name), entry = MemoryUtil.memUTF8("main");
         long result = 0;
         try {
             Shaderc.shaderc_compile_options_set_target_env(options, Shaderc.shaderc_target_env_vulkan, VULKAN_1_2);
