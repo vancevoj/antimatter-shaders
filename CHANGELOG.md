@@ -1,6 +1,6 @@
 # Antimatter Shaders changelog
 
-## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+## 0.5.2 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - 26.4.1: the world is no longer black with shader packs on AMD graphics cards with AMD's own driver, which is every AMD card on Windows. The driver's compiler lost values in long programs, now it gets them already simplified. This was so with nearly every pack, Antimatter Cinema and Vivid too. ([#5](https://github.com/vancevoj/antimatter-shaders/issues/5))
 - 26.4.1: the game no longer crashes with "Index (7) is greater than or equal to list size (7)" when a pack is on. It happened when somebody in view wore enchanted armor and you held something in your hand. ([#4](https://github.com/vancevoj/antimatter-shaders/issues/4))
@@ -11,8 +11,22 @@
 - 1.21.1: Create's Ponder window shows its scene again while a shader pack is on. The blocks in it were drawn with the pack's program for land, which only works in the world. ([Antimatter #13](https://github.com/vancevoj/antimatter/issues/13))
 - The files for 26.4.1 also run on Minecraft 26.4, on Fabric and on NeoForge.
 - Antimatter Cinema: clouds that come out from behind a mountain or a wall are there at once and keep a clean edge. When you stood as high as the clouds, they stopped short of it in large squares and only filled in slowly.
+- Antimatter Cinema: clouds fade softly into mountains that reach into them and cover less of them, so cliffs and trees stay visible. Their edges stay clean while you move and turn. Medium and High are finer, and Low has the same clouds as Medium.
 - The shader pack menu shows the name and the installed version of Antimatter Shaders in small text at the bottom right.
 - Antimatter Cinema: no more clouds in the Nether and in the End.
+- Antimatter Cinema looks like a camera and less like a painting: grass and leaves are olive and not neon green, the sky has less color, the shade is darker, and torches glow less orange.
+- Antimatter Cinema: water is dark and murky, clear only at the shore, with long waves below the small ones, and the sun breaks into many small lights on it.
+- Antimatter Cinema and Antimatter Vivid: water really flows, and the sun on it is soft and curved instead of hard dots. The ground no longer shows through it, also at the edge of ice. The water of Vivid is 15 percent darker.
+- Antimatter Cinema and Antimatter Vivid: ice looks the same near you and in Distant Land.
+- Antimatter Cinema and Antimatter Vivid: with Anti-Aliasing on, land in the distance stays calm while you move, also in full size.
+- Antimatter Cinema and Antimatter Vivid: ice, glass, slime and every other see-through block in your hand looks right over water and ice. The water behind it was painted over it.
+- Bliss 3.0.0 works, on 26.4.1 and on 1.21.1. It was black, because it declares some of its values in a new way. ([#9](https://github.com/vancevoj/antimatter-shaders/issues/9))
+- The quality of Antimatter Cinema and Antimatter Vivid has a lock too while Best Graphics is on.
+- The shader pack menus have the color you choose in Antimatter's settings.
+- Antimatter Cinema: the shadow of the clouds fades on a mountain that reaches into them. It ended in a straight line.
+- 1.21.1: the outline of the block you look at is where the block is with packs that draw a smaller picture and enlarge it themselves, such as Bliss with TAA_UPSCALING. ([#7](https://github.com/vancevoj/antimatter-shaders/issues/7))
+- 1.21.1: programs of packs with very many settings, such as ARTShade, are up to 29 times shorter. They had up to 100,000 empty lines, and when another mod searched them, such as Colored Light, the game stood still. ([#8](https://github.com/vancevoj/antimatter-shaders/issues/8))
+- Antimatter Cinema on Low: in high mountains the clouds were gone except for one near you that changed its shape. They reach the horizon now.
 
 ## 0.5.1 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
