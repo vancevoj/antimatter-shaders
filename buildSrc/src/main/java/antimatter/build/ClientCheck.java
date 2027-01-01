@@ -1,0 +1,79 @@
+package antimatter.build;
+
+import groovy.json.JsonSlurper;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.jar.JarFile;
+
+/** Checks the actual jar that a player would install. */
+public final class ClientCheck {
+    private ClientCheck() {}
+
+    public static void verify(Path file, Path definition) {
+        Map<String, Object> about = Json.read(definition);
+        String target = about.get("minecraft").toString();
+        String loader = about.get("loader").toString();
+        String version = about.get("version").toString();
+        int limit = 44 + Integer.parseInt(about.get("java").toString());
+        try (JarFile jar = new JarFile(file.toFile())) {
+            var names = new HashSet<String>();
+            int classes = 0;
+            for (var entries = jar.entries(); entries.hasMoreElements();) {
+                var entry = entries.nextElement();
+                String name = entry.getName();
+                require(names.add(name), "Duplicate entry " + name);
+                require(!name.startsWith("com/seibel/distanthorizons/") && !name.startsWith("net/minecraft/server/"), "Unexpected dependency " + name);
+                if (name.startsWith("ee/vance/") && name.endsWith(".class")) {
+                    try (var in = jar.getInputStream(entry)) {
+                        byte[] header = in.readNBytes(8);
+                        require(header.length == 8 && header[6] == 0 && (header[7] & 255) <= limit, "Check the Java version of " + name);
+                    }
+                    classes++;
+                }
+            }
+            require(classes > 0, "Missing Antimatter classes");
+            require(names.contains("META-INF/MANIFEST.MF"), "Missing manifest");
+            switch (loader) {
+                case "none" -> {
+                    String main = jar.getManifest().getMainAttributes().getValue("Main-Class");
+                    require(main != null && jar.getEntry(main.replace('.', '/') + ".class") != null, "Missing installer");
+                    Properties data = new Properties();
+                    try (InputStream in = open(jar, "antimatter-addons/antimatter_shaders.properties")) {
+                        data.load(in);
+                    }
+                    require(target.equals(data.getProperty("minecraft")) && version.equals(data.getProperty("version")), "Installer version mismatch");
+                }
+                case "forge" -> {
+                    Map<?, ?> data = (Map<?, ?>) ((List<?>) json(jar, "mcmod.info")).get(0);
+                    require(target.equals(data.get("mcversion")) && version.equals(data.get("version")), "Forge client metadata mismatch");
+                }
+                default -> throw new IllegalStateException("Unknown loader " + loader);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static InputStream open(JarFile jar, String name) throws IOException {
+        var entry = jar.getEntry(name);
+        require(entry != null, "Missing " + name);
+        return jar.getInputStream(entry);
+    }
+
+    private static Object json(JarFile jar, String name) throws IOException {
+        try (InputStream in = open(jar, name)) {
+            return new JsonSlurper().parse(in, "UTF-8");
+        }
+    }
+
+    private static void require(boolean okay, String message) {
+        if (!okay) throw new IllegalStateException(message);
+    }
+}

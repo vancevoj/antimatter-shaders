@@ -1,0 +1,4 @@
+table 6 64 64
+slot 7 RGBA8 0.25 false
+pass radiance 7
+pass finish -1

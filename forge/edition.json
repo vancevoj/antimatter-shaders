@@ -1,0 +1,7 @@
+{
+  "minecraft": "1.12.2",
+  "loader": "forge",
+  "java": 8,
+  "version": "0.5.1",
+  "jar": "antimatter-shaders-forge-1.12.2-0.5.1.jar"
+}

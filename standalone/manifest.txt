@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+Implementation-Version: 0.5.1
+Main-Class: ee.vance.antimatter.install.AddOn
+
