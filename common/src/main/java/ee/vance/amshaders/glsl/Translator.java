@@ -33,6 +33,8 @@ public final class Translator {
 
     /** How the program will be used. */
     public static final class Target {
+        /** What nobody has given a value begins with 0 ({@link Zeros}). */
+        public boolean zeros = Zeros.needed;
         public Kind kind = Kind.GBUFFERS;
         /** Positions are chunk relative: add ChunkOffset (vanilla terrain). */
         public boolean terrain;
@@ -250,7 +252,7 @@ public final class Translator {
         if (fsh == null) { // a compute program: one stage, in the place of the first
             tr.texCoords = -1;
             tr.r.vsh = tr.stage(tr.prepare(vsh, COMPUTE), COMPUTE);
-            return tr.r;
+            return tr.finished();
         }
         vsh = tr.prepare(vsh, VERTEX);
         gsh = gsh == null ? null : tr.prepare(gsh, GEOMETRY);
@@ -272,7 +274,16 @@ public final class Translator {
         tr.r.vsh = tr.stage(vsh, VERTEX);
         tr.r.gsh = gsh == null ? null : tr.stage(gsh, GEOMETRY);
         tr.r.fsh = tr.stage(fsh, FRAGMENT);
-        return tr.r;
+        return tr.finished();
+    }
+
+    private Result finished() {
+        if (t.zeros) {
+            r.vsh = Zeros.text(r.vsh, true);
+            r.gsh = Zeros.text(r.gsh, false);
+            r.fsh = Zeros.text(r.fsh, true);
+        }
+        return r;
     }
 
     static boolean uses(List<Tok> toks, String name) {

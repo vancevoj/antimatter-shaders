@@ -125,7 +125,7 @@ public final class Translations {
 
         private static String name() {
             MessageDigest d = digest();
-            for (Class<?> c : new Class<?>[]{Translator.class, Lexer.class, ee.vance.amshaders.pack.Cpp.class, Translations.class}) {
+            for (Class<?> c : new Class<?>[]{Translator.class, Lexer.class, Zeros.class, ee.vance.amshaders.pack.Cpp.class, Translations.class}) {
                 Class<?>[] all = c.getNestMembers();
                 Arrays.sort(all, Comparator.comparing(Class::getName));
                 for (Class<?> x : all) {
