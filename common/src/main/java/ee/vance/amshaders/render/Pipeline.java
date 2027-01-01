@@ -2507,7 +2507,9 @@ public final class Pipeline {
         state.dhLayerReady = dh == null && !lodFailed && lodDisplayed == frame - 1
                 && state.dhFogLinked && ShaderTrials.enabled("shaders.dhBlend");
         if (dh != null) {
-            ee.vance.amshaders.compat.DistantHorizons.packSettings("off".equals(prop("dhClouds")));
+            // its clouds are blocks like the game's: a pack that has those off for its own does not want these either, unless it says so
+            String theirs = prop("dhClouds");
+            ee.vance.amshaders.compat.DistantHorizons.packSettings("off".equals(theirs != null ? theirs : prop("clouds")));
         }
         Minecraft mc = Minecraft.getInstance();
         com.mojang.blaze3d.pipeline.RenderTarget main = mc.getMainRenderTarget();
