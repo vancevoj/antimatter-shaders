@@ -26,6 +26,12 @@ public final class VulkanCompiler implements PackCompiler {
     /** The graphics card can compute with infinity as it is (set once, before the first program). */
     public static volatile boolean INFINITY = true;
     /**
+     * The driver gets the programs already optimized (set once, before the first program). The compiler of AMD's own driver
+     * makes mistakes in long programs that are not: variables lose what was worked out for them, and the whole world is black
+     * with nearly every pack. NVIDIA's and Mesa's do not, and there the time is saved.
+     */
+    public static volatile boolean OPTIMIZED;
+    /**
      * A program that makes infinity itself or asks for it. Without being told, the driver takes for granted that there is
      * none and leaves anything at all in its place, another thing in every group of vertices.
      */
@@ -71,11 +77,11 @@ public final class VulkanCompiler implements PackCompiler {
         return translate(spec, key);
     }
 
-    private static final String SETTINGS = "am " + VERSION + " opt " + Integer.getInteger("antimatter.shaders.spirvOpt", 0) + code(Vulkanizer.class, Preprocessor.class, Unit.class, Toks.class,
+    private static final String SETTINGS = "am " + VERSION + code(Vulkanizer.class, Preprocessor.class, Unit.class, Toks.class,
             Names.class, Types.class, Eval.class, Spirv.class, ShaderCache.class, VulkanCompiler.class);
 
     private static String settings() {
-        return INFINITY ? SETTINGS : SETTINGS + " no infinity";
+        return SETTINGS + " opt " + optimize() + (INFINITY ? "" : " no infinity");
     }
 
     private static String code(Class<?>... all) {
@@ -124,6 +130,9 @@ public final class VulkanCompiler implements PackCompiler {
                 v.result.spirv.put(s, had.clone()); // the places of the uniforms are written into it
             }
             if (f == null) {
+                if (Boolean.getBoolean("antimatter.shaders.texts")) {
+                    dump(spec, v);
+                }
                 finish(v);
                 String bare = spec.bare ? bare(spec, v.result, key != null) : null;
                 if (key != null) {
@@ -163,7 +172,7 @@ public final class VulkanCompiler implements PackCompiler {
         return at;
     }
 
-    /** {@code -Dantimatter.shaders.failed=FOLDER}: the text of programs that do not compile. */
+    /** {@code -Dantimatter.shaders.failed=FOLDER}: the text of programs that do not compile; with {@code -Dantimatter.shaders.texts=true} of all. */
     private static void dump(ProgramSpec spec, Vulkanizer v) {
         String to = System.getProperty("antimatter.shaders.failed");
         if (to == null) {
@@ -172,7 +181,8 @@ public final class VulkanCompiler implements PackCompiler {
         try {
             java.nio.file.Files.createDirectories(java.nio.file.Path.of(to));
             for (Map.Entry<Stage, String> e : v.result.glsl.entrySet()) {
-                java.nio.file.Files.writeString(java.nio.file.Path.of(to, spec.name + e.getKey().ending), e.getValue());
+                String one = Boolean.getBoolean("antimatter.shaders.texts") ? "-" + Integer.toHexString(v.result.glsl.toString().hashCode()) : ""; // a program has many kinds of vertices
+                java.nio.file.Files.writeString(java.nio.file.Path.of(to, spec.name + one + e.getKey().ending), e.getValue());
             }
         } catch (java.io.IOException e) {
             // only a help for looking
@@ -225,7 +235,7 @@ public final class VulkanCompiler implements PackCompiler {
 
     /** SPIR-V words, or the compiler's log. */
     static Object spirv(String name, String text, Stage stage) {
-        return spirv(name, text, stage, OPTIMIZE);
+        return spirv(name, text, stage, optimize());
     }
 
     private static Object spirv(String name, String text, Stage stage, int optimize) {
@@ -260,7 +270,11 @@ public final class VulkanCompiler implements PackCompiler {
     }
 
     private static final boolean NAN_CLAMP = !"false".equals(System.getProperty("antimatter.shaders.nanClamp"));
-    static int OPTIMIZE = Integer.getInteger("antimatter.shaders.spirvOpt", Shaderc.shaderc_optimization_level_zero);
+    private static final Integer OPTIMIZE = Integer.getInteger("antimatter.shaders.spirvOpt");
+
+    private static int optimize() {
+        return OPTIMIZE != null ? OPTIMIZE : OPTIMIZED ? Shaderc.shaderc_optimization_level_performance : Shaderc.shaderc_optimization_level_zero;
+    }
 
     // ------------------------------------------------------------------ errors
 

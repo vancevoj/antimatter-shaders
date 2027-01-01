@@ -141,6 +141,11 @@ final class Spirv {
      * it is whatever was there, another thing on every card. The driver drops the zero where it is written over anyway.
      */
     static int[] zeroed(int[] w) {
+        boolean[] inside = {false};
+        walk(w, (op, i, len) -> {
+            inside[0] |= op == FUNCTION;
+            if (op == 1 && len == 3 && !inside[0]) w[i] = 3 << 16 | 46; // what the optimizer has made of such a variable: OpUndef becomes OpConstantNull
+        });
         Map<Integer, Integer> points = new HashMap<>(); // a pointer's type: what it points to
         Set<Integer> arrays = new HashSet<>(), plain = new HashSet<>(), seen = new HashSet<>(), whole = new HashSet<>();
         int[] at = {0, 0}; // the first function, how many variables

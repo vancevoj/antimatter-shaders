@@ -48,6 +48,9 @@ public final class Gpu {
     public static int maxAttachments = 8, uniformAlign = 256, storageAlign = 256, pushSize = 128, maxUniforms = 1 << 14;
     public static String name = "";
 
+    /** Drivers whose compiler takes the programs as they come (VkDriverId): NVIDIA's, and Mesa's for AMD, Intel, NVIDIA and the processor. */
+    private static final java.util.Set<Integer> TRUSTED = java.util.Set.of(4, 3, 6, 24, 13);
+
     private Gpu() {
     }
 
@@ -97,7 +100,9 @@ public final class Gpu {
             pushSize = p.limits().maxPushConstantsSize();
             name = p.deviceNameString();
             var exact = org.lwjgl.vulkan.VkPhysicalDeviceFloatControlsProperties.calloc(stack).sType$Default();
-            VK12.vkGetPhysicalDeviceProperties2(dev.getPhysicalDevice(), org.lwjgl.vulkan.VkPhysicalDeviceProperties2.calloc(stack).sType$Default().pNext(exact));
+            var driver = org.lwjgl.vulkan.VkPhysicalDeviceDriverProperties.calloc(stack).sType$Default();
+            VK12.vkGetPhysicalDeviceProperties2(dev.getPhysicalDevice(), org.lwjgl.vulkan.VkPhysicalDeviceProperties2.calloc(stack).sType$Default().pNext(exact).pNext(driver));
+            ee.vance.amshaders.glsl.VulkanCompiler.OPTIMIZED = !TRUSTED.contains(driver.driverID());
             ee.vance.amshaders.glsl.VulkanCompiler.INFINITY = exact.shaderSignedZeroInfNanPreserveFloat32();
         }
         if (!independentBlend) return "blend";
