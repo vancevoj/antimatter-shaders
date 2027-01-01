@@ -281,6 +281,16 @@ public final class PackScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        menu(g, mouseX, mouseY, partialTick);
+        String v = VersionText.own();
+        g.pose().pushPose();
+        g.pose().translate(width - 4 - font.width(v) * VersionText.SIZE, height - 9, 0);
+        g.pose().scale(VersionText.SIZE, VersionText.SIZE, 1);
+        g.drawString(font, v, 0, 0, VersionText.COLOR, false);
+        g.pose().popPose();
+    }
+
+    private void menu(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         if (themed) {
             Light.frame(mouseX, mouseY);
             super.render(g, mouseX, mouseY, partialTick);
