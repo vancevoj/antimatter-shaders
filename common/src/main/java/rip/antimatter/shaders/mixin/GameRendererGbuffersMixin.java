@@ -75,6 +75,11 @@ abstract class GameRendererGbuffersMixin {
         antimatterShaders$pick(Roles.F_LIGHTNING, -1f, cir);
     }
 
+    @Inject(method = "getRendertypeLinesShader", at = @At("HEAD"), cancellable = true)
+    private static void antimatterShaders$lines(CallbackInfoReturnable<ShaderInstance> cir) {
+        antimatterShaders$pick(Roles.F_LINES, -1f, cir);
+    }
+
     @Inject(method = "getRendertypeCrumblingShader", at = @At("HEAD"), cancellable = true)
     private static void antimatterShaders$crumbling(CallbackInfoReturnable<ShaderInstance> cir) {
         antimatterShaders$pick(Roles.F_CRUMBLING, 0.1f, cir);

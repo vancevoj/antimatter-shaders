@@ -47,6 +47,7 @@ public final class SmallPicture {
             pack.joins = true;
             return pack;
         }
+        if (!FastRendering.small()) return pack;
         String wish = pack.props.get(SIZE);
         if (wish != null && wish.trim().equalsIgnoreCase("false")) {
             Log.info(pack.src.name + " wants all of its picture (" + SIZE + ")");

@@ -54,6 +54,72 @@ class TranslatorTest {
         assertEquals(regular.outputs, tiled.outputs);
     }
 
+    /** Every line keeps its number, and no run of empty lines is left that another mod's search would walk through again and again. */
+    /** Bliss 3.0.0 declares centerDepthSmooth in two files, and NVIDIA's driver refuses the second one. */
+    @Test
+    void aUniformIsDeclaredOnce() {
+        var target = new Translator.Target();
+        target.kind = Translator.Kind.COMPOSITE;
+        target.maxGlsl = 330;
+        var r = Translator.translate("#version 120\nvoid main() { gl_Position = ftransform(); }", null,
+                "#version 120\nuniform float centerDepthSmooth;\nuniform vec3 a, b;\n#ifdef NOT_SET\nuniform float c;\n#endif\nuniform float centerDepthSmooth;\nuniform vec3 b;\nuniform float c;\n"
+                        + "void main() { gl_FragData[0] = vec4(a + b, centerDepthSmooth + c); }", null, target);
+        assertEquals(1, r.fsh.split("uniform float centerDepthSmooth;", -1).length - 1, r.fsh);
+        assertEquals(1, r.fsh.split("uniform vec3 a, b;", -1).length - 1);
+        assertFalse(r.fsh.contains("uniform vec3 b;"));
+        assertTrue(r.fsh.contains("uniform float c;"));
+    }
+
+    /** As Bliss 3.0.0 hands its weather on. The old word stayed in the program, and no driver took it. */
+    @Test
+    void aStructureIsHandedOn() {
+        String both = "flat varying struct Weather {\n  vec2 low;\n  float high;\n} weather;\n";
+        var target = new Translator.Target();
+        target.kind = Translator.Kind.COMPOSITE;
+        target.maxGlsl = 330;
+        var r = Translator.translate("#version 120\n" + both + "void main() { gl_Position = ftransform(); weather.high = 1.0; }", null,
+                "#version 120\n" + both + "void main() { gl_FragData[0] = vec4(weather.low, weather.high, 1.0); }", null, target);
+        assertTrue(r.vsh.contains("struct Weather {") && r.vsh.contains("}; flat out Weather weather;"), r.vsh);
+        assertTrue(r.fsh.contains("struct Weather {") && r.fsh.contains("}; flat in Weather weather;"), r.fsh);
+        assertFalse(r.vsh.contains("varying") || r.fsh.contains("varying"));
+    }
+
+    @Test
+    void longGapsBecomeLineNumbers() {
+        StringBuilder in = new StringBuilder("#define A(x) \\\n  (x)\n");
+        java.util.Map<String, Integer> where = new java.util.HashMap<>();
+        int line = 3;
+        for (int k = 0; k < 40; k++) {
+            int gap = k * k;
+            for (int i = 0; i < gap; i++) in.append(i % 3 == 0 ? "  \t\n" : "\n");
+            line += gap;
+            in.append("float v").append(k).append(";\n");
+            where.put("float v" + k + ";", line++);
+        }
+        StringBuilder out = new StringBuilder();
+        Translator.gaps(out, in.toString());
+        int at = 1, empty = 0, found = 0;
+        for (String l : out.toString().split("\n")) {
+            empty = l.isBlank() ? empty + 1 : 0;
+            assertTrue(empty <= 3);
+            if (l.startsWith("#line ")) {
+                at = Integer.parseInt(l.substring(6));
+                continue;
+            }
+            if (where.containsKey(l)) {
+                assertEquals(where.get(l), at, l);
+                found++;
+            }
+            at++;
+        }
+        assertEquals(40, found);
+        for (String s : new String[]{"", "\n", "a", "a\n", "a\n\n\n\nb", "\n\n\na\n"}) {
+            StringBuilder same = new StringBuilder();
+            Translator.gaps(same, s);
+            assertEquals(s, same.toString());
+        }
+    }
+
     @Test
     void distanceAliasDoesNotEnablePackDepthOrChangeFar() {
         String fog = """

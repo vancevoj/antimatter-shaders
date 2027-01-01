@@ -30,6 +30,13 @@ class ZerosTest {
         assertSame(odd, Zeros.text(odd, false));
     }
 
+    /** Bliss 3.0.0 has one. The fields got a value of their own, and the program did not compile. */
+    @Test
+    void aStructureInsideAFunction() {
+        is("void main() { if (x) { struct S { vec2 a; float b; } s; S r = S(vec2(0), float(0)); float c = float(0); s.b = c; } }",
+                "void main() { if (x) { struct S { vec2 a; float b; } s; S r; float c; s.b = c; } }");
+    }
+
     @Test
     void whatAFunctionHandsBack() {
         is("vec3 f(in vec3 a, out vec3 b, inout vec3 c, out float d) { b = vec3(0); d = float(0); b += a; return c; }",

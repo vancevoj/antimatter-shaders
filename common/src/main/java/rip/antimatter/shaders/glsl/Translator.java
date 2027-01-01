@@ -75,6 +75,11 @@ public final class Translator {
          * float of UV0 in there and the floats from one vertex to the next, 0 when this draw has no such buffer.
          */
         public int quads = -1;
+        /**
+         * Lines, in the game's format: every corner lies on its line, and the normal says where the line goes. The pack's main runs for both ends of a piece, and
+         * only then the corner is moved aside by half the line's width, so whatever the pack does with its picture is in it (Bliss draws into a corner of it and enlarges that).
+         */
+        public boolean lines;
         /** {@code gl_Color} is the vertex color times ColorModulator (vanilla's shader color: sky, stars, clouds, fades). */
         public boolean modulate;
         /**
@@ -233,6 +238,8 @@ public final class Translator {
     private final Target t;
     private final Result r = new Result();
     private boolean[] live;
+    /** Uniforms of this stage with their type. Packs declare one again in every file that needs it, and not every driver takes the same one twice. */
+    private final Map<String, String> uniforms = new java.util.HashMap<>();
     private int[] lineOf;
     private final int[] drawBuffers;
     // shared between stages
@@ -284,6 +291,38 @@ public final class Translator {
             r.fsh = Zeros.text(r.fsh, true);
         }
         return r;
+    }
+
+    /**
+     * The text without its long gaps. What the preprocessor leaves out stays as empty lines, so a line keeps its number in the driver's messages, and a pack with many
+     * settings becomes a hundred thousand lines with nothing in them (ARTShade). Another mod may search the text of every program, and one that looks for the start of a
+     * line behind any space then needs minutes for one. A directive says the number of the next line instead. The first line of a gap stays: it may end a macro.
+     */
+    static void gaps(StringBuilder out, String text) {
+        int line = 1, n = text.length();
+        for (int at = 0; at < n; ) {
+            int end = at, lines = 0, p = at; // the gap that begins here: behind its last empty line, and how many
+            for (; p < n; p++) {
+                char c = text.charAt(p);
+                if (c == '\n') {
+                    lines++;
+                    end = p + 1;
+                } else if (c > ' ') {
+                    break;
+                }
+            }
+            if (lines > 3) {
+                line += lines;
+                out.append("\n#line ").append(line).append('\n');
+                at = end;
+                continue;
+            }
+            int stop = text.indexOf('\n', p);
+            stop = stop < 0 ? n : stop + 1;
+            out.append(text, at, stop);
+            line += lines + 1;
+            at = stop;
+        }
     }
 
     static boolean uses(List<Tok> toks, String name) {
@@ -590,7 +629,7 @@ public final class Translator {
         if (hasViewRange) out.append("uniform float am_DhViewRange;\n");
         if (light) out.append("uniform sampler2D am_DhLightDepth;\nuniform mat4 am_DhLightInverse;\n");
         out.append("#line 1\n");
-        out.append(bodyText);
+        gaps(out, bodyText);
         if (hasMain) {
             wrapper(out, stage, used, converted, outLocations);
         }
@@ -794,9 +833,11 @@ public final class Translator {
      */
     private void declarations(List<Tok> toks, int stage, Set<String> provided, List<String[]> converted,
                               Map<String, Integer> outLocations) {
+        uniforms.clear();
         int depth = 0;
         int paren = 0;
         int start = -1;
+        String passed = null;
         List<int[]> statements = new ArrayList<>();
         for (int i = 0; i < toks.size(); i++) {
             Tok k = toks.get(i);
@@ -805,6 +846,9 @@ public final class Translator {
                 continue;
             }
             if (k.is("{")) {
+                if (depth == 0 && start >= 0) {
+                    passed = passedStruct(toks, start, i, stage);
+                }
                 depth++;
                 start = -1;
                 continue;
@@ -812,6 +856,10 @@ public final class Translator {
             if (k.is("}")) {
                 depth--;
                 start = -1;
+                if (depth == 0 && passed != null) {
+                    k.text = "}; " + passed;
+                    passed = null;
+                }
                 continue;
             }
             if (depth != 0) {
@@ -837,6 +885,41 @@ public final class Translator {
             // declared outputs: locations 0..max (legacy gl_FragData outputs are counted in the prelude)
             r.outputs = Math.max(r.outputs, outLocations.values().stream().mapToInt(Integer::intValue).max().getAsInt() + 1);
         }
+    }
+
+    /**
+     * "flat varying struct Name { ... } value;": the structure is declared first and by itself, as not every driver takes both in one. Returns what
+     * stands between it and the value's name then ("flat out Name"), or null: something else begins here.
+     */
+    private static String passedStruct(List<Tok> toks, int from, int brace, int stage) {
+        List<Tok> sig = new ArrayList<>();
+        for (int i = from; i < brace; i++) {
+            Tok k = toks.get(i);
+            if (!k.pp && k.kind != Lexer.WS && k.kind != Lexer.COMMENT) {
+                sig.add(k);
+            }
+        }
+        int n = sig.size();
+        if (n < 3 || !sig.get(n - 2).is("struct") || sig.get(n - 1).kind != Lexer.IDENT) {
+            return null;
+        }
+        StringBuilder before = new StringBuilder();
+        boolean handed = false;
+        for (Tok k : sig.subList(0, n - 2)) {
+            boolean varying = k.is("varying");
+            handed |= varying || k.is("in") || k.is("out");
+            if (!varying && !k.is("in") && !k.is("out") && !QUALIFIERS.contains(k.text)) {
+                return null;
+            }
+            before.append(varying ? stage == FRAGMENT ? "in" : "out" : k.text).append(' ');
+        }
+        if (!handed) {
+            return null;
+        }
+        for (Tok k : sig.subList(0, n - 2)) {
+            k.text = "";
+        }
+        return before + sig.get(n - 1).text;
     }
 
     private void rewrite(List<Tok> toks, int from, int to, int stage, Set<String> provided, List<String[]> converted,
@@ -969,6 +1052,13 @@ public final class Translator {
             if (provided.contains(name) && (storage.equals("uniform") || storage.equals("in") || storage.equals("attribute"))) {
                 changed = true;
                 continue;
+            }
+            if (storage.equals("uniform") && live != null && layout == null && d[2].isEmpty()) {
+                String whole = type + typeSuffix + d[1];
+                if (whole.equals(uniforms.putIfAbsent(name, whole))) {
+                    changed = true;
+                    continue;
+                }
             }
             if (stage == VERTEX && coreStorage.equals("in")) {
                 // a vertex input the format does not have: a global in place, its default set in main. The first value is for Mesa, which looks at the
@@ -1124,7 +1214,7 @@ public final class Translator {
                         || (n.equals("UV2") && used.contains("am_MultiTexCoord1")) || (n.equals("UV1") && used.contains("am_MultiTexCoord3"))
                         || (n.equals("Color") && (used.contains("am_Color") || used.contains("am_VColor") || fragColor || used.contains("am_PackColor")))
                         || (n.equals("UV1") && (fragEntityColor || used.contains("am_EntityColorV")))
-                        || (n.equals("Normal") && converted.contains("at_tangent")) || (n.equals("UV0") && converted.contains("mc_midTexCoord"));
+                        || (n.equals("Normal") && (t.lines || converted.contains("at_tangent"))) || (n.equals("UV0") && converted.contains("mc_midTexCoord"));
                 if (!need) {
                     continue;
                 }
@@ -1179,7 +1269,12 @@ public final class Translator {
             if (used.contains("am_EntityColorV")) {
                 out.append("vec4 am_EntityColorV = vec4(0);\n");
             }
-            out.append("#define am_Vertex vec4(").append(moves() ? "am_Pos" : "Position").append(" + ChunkOffset, 1.0)\n");
+            if (t.lines) {
+                out.append("vec3 am_LineAt;\n");
+                uniform(out, used, "vec2", "ScreenSize", true);
+                uniform(out, used, "float", "LineWidth", true);
+            }
+            out.append("#define am_Vertex vec4(").append(t.lines ? "am_LineAt" : moves() ? "am_Pos" : "Position").append(" + ChunkOffset, 1.0)\n");
             out.append("#define am_MultiTexCoord0 vec4(UV0, 0.0, 1.0)\n");
             out.append("#define am_MultiTexCoord1 vec4(vec2(UV2), 0.0, 1.0)\n");
             out.append("#define am_MultiTexCoord3 vec4(vec2(UV1), 0.0, 1.0)\n");
@@ -1335,7 +1430,13 @@ public final class Translator {
                 out.append("    ").append(c[1]).append(" = ").append(value).append(";\n");
             }
         }
-        out.append("    am_main();\n");
+        if (stage == VERTEX && t.lines) {
+            // A little towards the eye, as the game has it: a line along the edge of a block must not sink into it.
+            out.append("    am_LineAt = (Position + Normal) * (255.0 / 256.0);\n    am_main();\n    vec4 am_far = gl_Position;\n    am_LineAt = Position * (255.0 / 256.0);\n    am_main();\n");
+            out.append("    vec3 am_n1 = gl_Position.xyz / gl_Position.w, am_n2 = am_far.xyz / am_far.w;\n    vec2 am_d = (am_n2.xy - am_n1.xy) * ScreenSize;\n");
+            out.append("    am_d = dot(am_d, am_d) > 0.0 ? normalize(am_d) : vec2(1.0, 0.0);\n    vec2 am_o = vec2(-am_d.y, am_d.x) * LineWidth / ScreenSize;\n    if (am_o.x < 0.0) am_o = -am_o;\n");
+            out.append("    gl_Position = vec4((am_n1 + vec3((gl_VertexID & 1) == 0 ? am_o : -am_o, 0.0)) * gl_Position.w, gl_Position.w);\n");
+        } else out.append("    am_main();\n");
         if (stage == FRAGMENT && (t.alphaRef >= 0 || t.alphaUniform)) {
             String o0 = null;
             if (used.contains("am_FragData")) {
