@@ -289,6 +289,14 @@ public final class PackScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
+        menu(g);
+        String v = VersionText.own();
+        g.pose().pushMatrix().translate(width - 4 - font.width(v) * VersionText.SIZE, height - 9).scale(VersionText.SIZE);
+        g.text(font, v, 0, 0, VersionText.COLOR, false);
+        g.pose().popMatrix();
+    }
+
+    private void menu(GuiGraphicsExtractor g) {
         if (themed) {
             super.extractRenderState(g);
             Pen p = Pen.of(g);
