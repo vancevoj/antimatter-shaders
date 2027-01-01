@@ -1218,10 +1218,10 @@ public final class Shaders {
 
     public static ShaderInstance gbuffers(int role) {
         Pipeline p = pipeline;
-        if (p == null || !enabled) {
-            return null;
+        if (p == null || !enabled || !frameActive || !p.inWorld) {
+            return null; // blocks in a menu (Create's Ponder scenes) are drawn as the game draws them
         }
-        if (frameActive && p.inWorld && Draw.on) {
+        if (Draw.on) {
             // a block entity, entity or held item renderer drawing block models: its program, not the terrain's
             try {
                 ShaderInstance other = p.selectLayer(role);
