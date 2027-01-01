@@ -199,16 +199,30 @@ vec4 am_run_0() {
     vec2 at = (vec2(texel-now)*0.25+0.5);
     ivec2 mid = clamp(ivec2(at),ivec2(0),ivec2(few)-1);
     vec4 low = vec4(1e9), high = vec4(-1e9), near = vec4(0.0);
-    float sum = 0.0;
+    float sum = 0.0, first = 1e9, seen = 0.0;
+    vec4 around[9];
+    for (int i=0; i<9; ++i) {
+        around[i] = texelFetch(colortex7, clamp(mid+ivec2(i%3-1,i/3-1),ivec2(0),ivec2(few)-1), 0);
+        if (around[i].w > 0.0 && around[i].z > 0.0) first = min(first,around[i].w);
+        else seen = max(seen,around[i].w);
+    }
     for (int i=0; i<9; ++i) {
         ivec2 q = clamp(mid+ivec2(i%3-1,i/3-1),ivec2(0),ivec2(few)-1);
-        vec4 v = texelFetch(colortex7, q, 0);
+        vec4 v = around[i];
         if (v.w <= 0.0) continue;
+        if (v.z <= 0.0) {
+            // Land stands in front of where the clouds are: it says nothing about them.
+            if (first < 1e8 && v.w < 0.85*first) continue;
+            v.w = 7600.0;
+        }
         vec2 away = abs(at-0.5-vec2(q));
         float w = max(1.0-away.x,0.0)*max(1.0-away.y,0.0)+0.0005;
         near += v*w; sum += w;
         low = min(low,v); high = max(high,v);
     }
+    // All of this texel lies behind land that stands in front of the clouds around it, or that has just come: what is behind it is not known any more.
+    vec4 own = texelFetch(colortex7, cell, 0);
+    if (own.w > 0.0 && own.z <= 0.0 && first < 1e8 && own.w < 0.85*first) return vec4(0.0,0.0,0.0,own.w);
     if (sum <= 0.0) return vec4(0.0);
     near /= sum;
     vec3 ray = skyRay(gl_FragCoord.xy/full);
@@ -218,19 +232,30 @@ vec4 am_run_0() {
     vec2 uv = clip.xy/max(clip.w,1e-5)*0.5+0.5;
     bool kept = clip.w > 0.0 && all(greaterThan(uv,vec2(0.0))) && all(lessThan(uv,vec2(1.0)));
     vec4 old = vec4(0.0);
+    float knew = 7600.0;
     if (kept) {
         vec2 p = uv*full;
         ivec2 same = ivec2(p);
         old = texelFetch(colortex8, clamp(same,ivec2(0),ivec2(full)-1), 0);
         kept = old.w > 0.0 && old.w < 1e5;
+        knew = old.w;
+        // Land stood here, or right beside it, until now and has moved away: what is remembered ends at it. The clouds behind it are new.
+        if (first < 1e8) for (int i=0; i<5; ++i) {
+            vec4 v = i == 0 ? old : texelFetch(colortex8, clamp(same+ivec2(i == 1 ? 2 : i == 2 ? -2 : 0,i == 3 ? 2 : i == 4 ? -2 : 0),ivec2(0),ivec2(full)-1), 0);
+            if (v.w < (v.z <= 0.002 ? 0.85 : 0.5)*first) kept = false;
+        }
         if (kept && any(greaterThan(abs(fract(p)-0.5),vec2(0.02)))) old = before(p,full);
     }
     // Where the picture's size does not divide by four, its last rows have no texel of their own in the small one. They follow their neighbours.
     bool rim = any(greaterThan(texel,ivec2(few)*4-1));
     bool mine = rim || texel == cell*4+now;
-    vec4 fresh = mine && !rim ? texelFetch(colortex7, cell, 0) : near;
+    vec4 fresh = mine && !rim ? own : near;
     if (mine && fresh.w <= 0.0) fresh = near;
-    if (!kept) return fresh;
+    // No cloud anywhere around and land that is nearer than what is remembered: that was behind it.
+    if (first > 1e8 && kept && seen < 0.85*knew && own.w > 0.0) return vec4(0.0,0.0,0.0,max(own.w,1.0));
+    if (fresh.z <= 0.0) fresh.w = 7600.0;
+    if (!kept) return near.z > 0.0 ? near : vec4(0.0,0.0,0.0,max(seen,1.0));
+    if (old.z <= 0.002) old.w = 7600.0;
     // A small puff is met by one ray and missed by the next. So what is remembered counts for more than a single look, and it is only
     // drawn towards what stands around it now, not cut off at it. Only where the eye passes clouds quickly the new picture has to win.
     float calmly = smoothstep(900.0,3200.0,near.w), rush = smoothstep(0.0004,0.0040,length(am_moved)/max(near.w,1.0));
@@ -240,7 +265,9 @@ vec4 am_run_0() {
         vec4 room = (high-low)*0.30+vec4(0.02,0.02,0.02,40.0+400.0*calmly);
         old = mix(old,clamp(old,low-room,high+room),rim ? 1.0 : max(rush,0.12));
     }
-    return max(mine ? mix(old,fresh,max(mix(0.16,0.10,calmly),0.45*rush)) : old,vec4(0.0,0.0,0.0,1.0));
+    old = max(mine ? mix(old,fresh,max(mix(0.16,0.10,calmly),0.45*rush)) : old,vec4(0.0,0.0,0.0,1.0));
+    if (old.z <= 0.002) old.w = max(seen,1.0);
+    return old;
 }
 layout(location = 0) out vec4 am_out;
 void main() {
