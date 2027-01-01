@@ -1,0 +1,8 @@
+table 6 64 64
+slot 7 RGBA16F 0.1875 false
+slot 8 RGBA16F 0.75 true
+slot 9 RGBA8 0.25 false
+pass cumulus 7
+pass gather 8
+pass radiance 9
+pass finish -1

@@ -1,0 +1,7 @@
+{
+  "minecraft": "1.7.10",
+  "loader": "none",
+  "java": 8,
+  "version": "0.5.1",
+  "jar": "antimatter-shaders-1.7.10-0.5.1-standalone.jar"
+}
