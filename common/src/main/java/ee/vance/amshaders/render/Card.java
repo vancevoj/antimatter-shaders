@@ -29,6 +29,8 @@ record Card(boolean groupVote, boolean compute, int quads, boolean samples) {
                 && (c.OpenGL43 || c.GL_ARB_compute_shader && c.GL_ARB_shader_storage_buffer_object && c.GL_ARB_shader_image_load_store && c.GL_ARB_program_interface_query
                  && c.GL_ARB_clear_buffer_object && c.GL_ARB_texture_storage && c.OpenGL33);
         int quads = !compute || GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS) < 2 ? -1 : GL11C.glGetInteger(GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) - 1;
+        // NVIDIA's driver does it by itself, and what it has compiled already stays good
+        ee.vance.amshaders.glsl.Zeros.needed = !String.valueOf(GL11C.glGetString(GL11C.GL_VENDOR)).toUpperCase(java.util.Locale.ROOT).contains("NVIDIA");
         return now = new Card(c.GL_ARB_shader_group_vote, compute, quads,
                 c.OpenGL33 && (c.OpenGL45 || c.GL_ARB_direct_state_access) && (c.OpenGL43 || c.GL_ARB_copy_image));
     }
