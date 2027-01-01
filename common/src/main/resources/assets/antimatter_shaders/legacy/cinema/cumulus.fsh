@@ -334,7 +334,10 @@ vec4 am_run_0() {
     }
     // Every texel starts its steps at another place, and at another one the next time around.
     float shift = fract(dot(vec2(texel),vec2(0.7548777,0.5698403))+float((frame()/16)%64)*0.6180340);
-    return cloudMarch(ray,AM_LEVEL >= 2 ? 40 : 30,shift,reach);
+    vec4 cloud = cloudMarch(ray,AM_LEVEL >= 2 ? 40 : 30,shift,reach);
+    // No cloud: how far the eye could see here. What lies behind nearer land is not known.
+    if (cloud.z <= 0.0) cloud.w = clamp(reach,1.0,7600.0);
+    return cloud;
 }
 layout(location = 0) out vec4 am_out;
 void main() {
