@@ -22,12 +22,16 @@ You do not need Iris or OptiFine. Iris and Oculus do not work next to Antimatter
 
 ## Source code
 
-Every Minecraft version has a branch of its own, with the editions for Fabric, NeoForge and without a mod loader in it. It is built against [Antimatter](https://github.com/vancevoj/antimatter) for the same Minecraft version, and its README says how.
+Every Minecraft version has a branch of its own, with all of its editions in it, for the mod loaders and without one. It is built against [Antimatter](https://github.com/vancevoj/antimatter) for the same Minecraft version, and its README says how.
 
 | Branch | Minecraft | Editions | Version |
 |---|---|---|---|
 | [`26.4.1`](../../tree/26.4.1) | 26.4.1 | Fabric, NeoForge, and a double-click installer without a mod loader | 0.5.1 |
 | [`1.21.1`](../../tree/1.21.1) | 1.21.1 | Fabric, NeoForge, and a double-click installer without a mod loader | 0.5.1 |
+| [`1.20.1`](../../tree/1.20.1) | 1.20.1 | Fabric, Forge, and a double-click installer without a mod loader | 0.5.1, not released yet |
+| [`1.8.9`](../../tree/1.8.9) | 1.8.9 | Forge, and a double-click installer without a mod loader | 0.5.1, not released yet |
+
+There are no files to download for 1.20.1 and 1.8.9 yet, only the source code.
 
 What changed from version to version is in the [changelog](CHANGELOG.md).
 
