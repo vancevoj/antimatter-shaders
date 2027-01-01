@@ -56,8 +56,8 @@ dependencies {
     compileOnly amModJar
     compileOnly amReleaseJar // its early part holds the drawing of the settings (Glow), which our screens use too
     // Distant Horizons' published API (its com.seibel.distanthorizons.api and coreapi packages, LGPL, taken from the
-    // DH 3.4.1 jar): compile only, the add-on links to it at runtime only when DH is installed
-    compileOnly files('libs/distanthorizons-api-3.4.1.jar')
+    // DH 3.5.0 jar): compile only, the add-on links to it at runtime only when DH is installed
+    compileOnly files('libs/distanthorizons-api-3.5.0.jar')
     // classes the tests load (the add-on's shader instances implement Antimatter's API types)
     testRuntimeOnly amModJar
     testRuntimeOnly amReleaseJar // its early part: the switches of the core read it

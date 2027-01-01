@@ -205,7 +205,7 @@ public final class DhLink implements DistantHorizons.Link {
     private static boolean openGlRenderer(IDhApiRenderProxy rp) {
         if (legacyApi == 0) {
             try {
-                return rp.getRenderingEngine() == EDhApiRenderingEngine.OPEN_GL && rp.isNativeRenderer();
+                return rp.isNativeRenderer() && (rp.getRenderingEngine() == EDhApiRenderingEngine.OPEN_GL || oldLayout && "API".equals(rp.getRenderingEngine().name()));
             } catch (NoSuchMethodError | NoClassDefFoundError olderApi) {
                 legacyApi = 1;
                 Log.info("Distant Horizons: API without renderer choice (" + olderApi.getMessage() + "), its OpenGL renderer is assumed");
@@ -293,7 +293,35 @@ public final class DhLink implements DistantHorizons.Link {
 
     /** The pack draws DH's LODs this frame. */
     private static boolean drawing() {
-        return Shaders.dhTerrain() != null;
+        return Shaders.dhTerrain() != null && !unreadable;
+    }
+
+    /** DH's land is in a layout a pack's program cannot read. */
+    private static boolean unreadable;
+    private boolean askedLayout;
+    /** DH draws with {@link OldLayout}: its own OpenGL renderer still, but it calls that one of another mod. */
+    private static volatile boolean oldLayout;
+
+    /**
+     * Whether a pack's program can read DH's land. When not, DH is asked for the layout with vertex buffers and builds its
+     * land again; until then a pack's frames go without it. With shaders off it gets its own back.
+     */
+    private boolean readable(DhApiRenderParam p) {
+        try {
+            if (p == null || p.renderDefinition == null
+                    || p.renderDefinition.getTerrainVertexFormat().name().startsWith("POS_META_COLOR_MATERIAL_NORMAL_TEXTURE")) return true;
+            if (!askedLayout) {
+                askedLayout = true;
+                Log.info("Distant Horizons: its land comes as " + p.renderDefinition.getTerrainVertexFormat() + ", asking for vertex buffers");
+                proxy().setRenderDefinitionOverrideAsync(new OldLayout(p.renderDefinition), WHO).whenComplete((r, t) -> {
+                    if (t == null && r != null && r.success) oldLayout = true;
+                    else Log.warn("Distant Horizons: no land with shader packs, it keeps its layout: " + (t != null ? t : r == null ? "no answer" : r.message));
+                });
+            }
+            return false;
+        } catch (NoSuchMethodError | NoSuchFieldError | NoClassDefFoundError olderApi) {
+            return true; // only vertex buffers there
+        }
     }
 
     /**
@@ -306,6 +334,10 @@ public final class DhLink implements DistantHorizons.Link {
         IDhApiRenderProxy rp = proxy();
         IDhApiConfig c = DhApi.Delayed.configs;
         rp.setDeferTransparentRendering(on);
+        if (!on && askedLayout) {
+            askedLayout = oldLayout = false; // its own program reads only its own layout
+            rp.clearRenderDefinitionOverrideAsync();
+        }
         if (c != null) {
             if (on) {
                 c.graphics().ambientOcclusion().enabled().setValue(false, WHO);
@@ -502,7 +534,8 @@ public final class DhLink implements DistantHorizons.Link {
     public final class BeforeRender extends DhApiBeforeRenderEvent {
         @Override
         public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> e) {
-            if (Shaders.optifineFrame() && (!applyLinked || (!drawing() && !COMPOSITE))) {
+            unreadable = Shaders.dhTerrain() != null && !readable(e.value);
+            if (unreadable || Shaders.optifineFrame() && (!applyLinked || (!drawing() && !COMPOSITE))) {
                 // Never let a DH apply pass replace the near depth buffer.
                 e.cancelEvent();
             } else if (drawing()) {
@@ -563,7 +596,9 @@ public final class DhLink implements DistantHorizons.Link {
         public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> e) {
             DhTerrain dh = Shaders.dhTerrain();
             FrameState s = Shaders.frameState();
-            if (dh != null && s != null) {
+            if (unreadable) {
+                e.cancelEvent();
+            } else if (dh != null && s != null) {
                 dh.copyDepth1(depth(), s.frameCounter);
                 fromParam(e.value);
             }
