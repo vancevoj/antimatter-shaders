@@ -1,8 +1,8 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "ee.vance.amshaders.mixin",
-  "plugin": "ee.vance.amshaders.plain.Others",
+  "package": "rip.antimatter.shaders.mixin",
+  "plugin": "rip.antimatter.shaders.plain.Others",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "NoticeMixin",
