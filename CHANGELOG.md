@@ -1,5 +1,16 @@
 # Antimatter Shaders changelog
 
+## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- 26.4.1: the world is no longer black with shader packs on AMD graphics cards with AMD's own driver, which is every AMD card on Windows. The driver's compiler lost values in long programs, now it gets them already simplified. This was so with nearly every pack, Antimatter Cinema and Vivid too. ([#5](https://github.com/vancevoj/antimatter-shaders/issues/5))
+- 26.4.1: the game no longer crashes with "Index (7) is greater than or equal to list size (7)" when a pack is on. It happened when somebody in view wore enchanted armor and you held something in your hand. ([#4](https://github.com/vancevoj/antimatter-shaders/issues/4))
+- 1.21.1 on graphics cards other than NVIDIA: packs look as they are meant to when they rely on a variable starting at zero. Bliss had a black sky and black shadows on AMD graphics with Mesa (Linux). NVIDIA's driver starts them at zero by itself, others do not have to, so it is now written into the programs.
+- 1.21.1 with Distant Horizons 3.5.0: the game no longer crashes when a shader pack is on. That version keeps its land in another layout, which packs cannot read. It is now asked for the one they can, and gets its own back when shaders go off.
+- 1.21.1 with Distant Horizons: a pack that draws its own clouds, such as Bliss, no longer has Distant Horizons' block clouds in front of them.
+- 1.21.1 with Create Aeronautics (and everything else that uses Sable): ships cast shadows with shader packs.
+- 1.21.1: Create's Ponder window shows its scene again while a shader pack is on. The blocks in it were drawn with the pack's program for land, which only works in the world. ([Antimatter #13](https://github.com/vancevoj/antimatter/issues/13))
+- The files for 26.4.1 also run on Minecraft 26.4, on Fabric and on NeoForge.
+
 ## 0.5.1 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 Goes with Antimatter 0.6.3.

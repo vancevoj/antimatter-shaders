@@ -33,7 +33,7 @@ Every Minecraft version has a branch of its own, with all of its editions in it,
 
 There are no files to download for 1.20.1 and 1.8.9 yet, only the source code.
 
-What changed from version to version is in the [changelog](CHANGELOG.md).
+The branches `26.4.1` and `1.21.1` are ahead of the released version. What is new in them stands under "Next version" in the [changelog](CHANGELOG.md), and everything else that changed is below it.
 
 ## Writing shader packs
 
