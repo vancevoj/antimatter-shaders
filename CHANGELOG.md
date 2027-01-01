@@ -10,6 +10,9 @@
 - 1.21.1 with Create Aeronautics (and everything else that uses Sable): ships cast shadows with shader packs.
 - 1.21.1: Create's Ponder window shows its scene again while a shader pack is on. The blocks in it were drawn with the pack's program for land, which only works in the world. ([Antimatter #13](https://github.com/vancevoj/antimatter/issues/13))
 - The files for 26.4.1 also run on Minecraft 26.4, on Fabric and on NeoForge.
+- Antimatter Cinema: clouds that come out from behind a mountain or a wall are there at once and keep a clean edge. When you stood as high as the clouds, they stopped short of it in large squares and only filled in slowly.
+- The shader pack menu shows the name and the installed version of Antimatter Shaders in small text at the bottom right.
+- Antimatter Cinema: no more clouds in the Nether and in the End.
 
 ## 0.5.1 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
