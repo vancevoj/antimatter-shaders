@@ -550,6 +550,10 @@ public final class OptionsScreen extends Screen {
     private final class Rows extends ContainerObjectSelectionList<Row> {
         Rows(Minecraft mc, int w, int h, int y, int bottom) {
             super(mc, w, h, y, bottom, themed ? 22 : ROW);
+            if (themed) {
+                setRenderBackground(false);
+                setRenderTopAndBottom(false);
+            }
             centerListVertically = false;
         }
 
@@ -632,6 +636,7 @@ public final class OptionsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (themed) renderBackground(g);
         drawn.clear();
         if (themed) {
             Light.frame(mouseX, mouseY);

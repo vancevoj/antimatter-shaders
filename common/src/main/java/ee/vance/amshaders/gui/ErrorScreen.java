@@ -85,6 +85,7 @@ public final class ErrorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (themed) renderBackground(g);
         String sub = note.isEmpty() ? PackScreen.displayName(pack) : note;
         if (themed) {
             Light.frame(mouseX, mouseY);
@@ -114,6 +115,10 @@ public final class ErrorScreen extends Screen {
 
         Lines(Minecraft mc, int w, int h, int top, int bottom) {
             super(mc, w, h, top, bottom, 11);
+            if (themed) {
+                setRenderBackground(false);
+                setRenderTopAndBottom(false);
+            }
             centerListVertically = false;
         }
 

@@ -281,6 +281,7 @@ public final class PackScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (themed) renderBackground(g);
         menu(g, mouseX, mouseY, partialTick);
         String v = VersionText.own();
         g.pose().pushPose();
@@ -332,6 +333,10 @@ public final class PackScreen extends Screen {
     final class PackList extends ObjectSelectionList<PackList.Entry> {
         PackList(Minecraft mc, int w, int h, int top, int bottom, int row) {
             super(mc, w, h, top, bottom, row);
+            if (themed) {
+                setRenderBackground(false);
+                setRenderTopAndBottom(false);
+            }
         }
 
         @Override
