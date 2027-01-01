@@ -1,8 +1,8 @@
 {
   "required": false,
   "minVersion": "0.8",
-  "package": "ee.vance.amshaders.mixin.compat",
-  "plugin": "ee.vance.amshaders.mixin.compat.CompatPlugin",
+  "package": "rip.antimatter.shaders.mixin.compat",
+  "plugin": "rip.antimatter.shaders.mixin.compat.CompatPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [],
   "injectors": {
