@@ -1694,6 +1694,15 @@ public final class Pipeline {
         return Float.NaN;
     }
 
+    private static final Pattern ALPHA_REF = Pattern.compile("\\buniform\\s+float\\s+alphaTestRef\\s*;");
+
+    /** A pack that tests the alpha itself asks for the reference it has set in shaders.properties. Without a test it is 0: Bliss gives its water less than any other would let through. */
+    static String withReference(String fragment, float set) {
+        if (Float.isNaN(set)) return fragment;
+        java.util.regex.Matcher m = ALPHA_REF.matcher(fragment);
+        return !m.find() ? fragment : fragment.substring(0, m.start()) + "const float alphaTestRef = " + Math.max(0f, set) + ";" + ALPHA_REF.matcher(fragment.substring(m.end())).replaceAll("");
+    }
+
     /** The fragment stage a role is tried with first: one that takes the axes of the land from fewer inputs where it can, else the pack's own. */
     private String axes(int roleId, ShaderPack.Program prog) {
         if (CrashGuard.plain() || prog.gsh() != null || roleId != Roles.SOLID && roleId != Roles.CUTOUT_MIPPED && roleId != Roles.CUTOUT) return prog.fsh();
@@ -1768,7 +1777,7 @@ public final class Pipeline {
         t.lines = roleId == Roles.LINES;
         t.macros = pack.standard();
         t.maxGlsl = maxGlsl;
-        Translator.Result res = Translations.translate(prog.vsh(), prog.gsh(), fragment, db, t);
+        Translator.Result res = Translations.translate(prog.vsh(), prog.gsh(), withReference(fragment, alphaTest(r.program(), prog.name())), db, t);
         if (db == null) {
             db = new int[Math.max(1, res.outputs)];
             for (int k = 0; k < db.length; k++) {
@@ -1781,7 +1790,7 @@ public final class Pipeline {
     /** Roles with the same one are drawn by one program. */
     private String shareKey(Roles.Role r, ShaderPack.Program prog) {
         float alpha = alpha(r, prog);
-        return prog.name() + "|" + new HashSet<>(r.format().getElementAttributeNames()) + "|" + (Float.isNaN(alpha) ? "draw" : String.valueOf(alpha)) + "|" + r.terrain();
+        return prog.name() + "|" + new HashSet<>(r.format().getElementAttributeNames()) + "|" + (Float.isNaN(alpha) ? "draw" : String.valueOf(alpha)) + "|" + alphaTest(r.program(), prog.name()) + "|" + r.terrain();
     }
 
     private PackInstance compileGbuffers(int roleId, ShaderPack.Program prog, String fragment) throws IOException {
