@@ -5,6 +5,7 @@
 - Antimatter Cinema and Antimatter Vivid have a new option Clouds: Shader, Vanilla or Off. Vivid can have the volumetric clouds of Cinema, and with Vanilla the clouds of other mods, such as Better Clouds, are in the picture.
 - Antimatter Cinema and Antimatter Vivid have a new option Pixel shadows: Off, 8x8, 16x16 or 32x32. Shadows come in squares that lie on the grid of the blocks, like the texels of their textures.
 - Antimatter Cinema and Antimatter Vivid: water seen from high above is calm, with a soft light of the sun on it. The waves lay in it as a pattern of crossing lines.
+- 1.21.1: shader packs that use functions of OpenGL 4, such as Mellow, work on graphics cards that end at OpenGL 3.3. ([#18](https://github.com/vancevoj/antimatter/issues/18))
 - 1.21.1: shader packs work on computers where the driver gives Minecraft exactly the OpenGL 3.2 it asks for. Every pack failed there with an error about layout(location). ([#12](https://github.com/vancevoj/antimatter-shaders/issues/12))
 - Antimatter Cinema and Antimatter Vivid: Distance haze goes from 0 to 2, over Distant Land too.
 - 26.4.1: what other mods draw into the world with shaders of their own is in the picture with every shader pack. Better Clouds works with Cinema and Vivid when Clouds is set to Vanilla.
@@ -16,6 +17,7 @@
 Everything since the first source of 1.20.1.
 
 - Antimatter Cinema looks like a camera and less like a painting, with clouds that fade softly into mountains, and water that is dark and murky and really flows. Low has the same clouds as Medium.
+- Shader packs that use functions of OpenGL 4, such as Mellow, work on graphics cards that end at OpenGL 3.3. ([#18](https://github.com/vancevoj/antimatter/issues/18))
 - Shader packs work on computers where the driver gives Minecraft exactly the OpenGL 3.2 it asks for. Every pack failed there with an error about layout(location). ([#12](https://github.com/vancevoj/antimatter-shaders/issues/12))
 - Antimatter Cinema and Antimatter Vivid: Distance haze goes from 0 to 2, over Distant Land too.
 - Antimatter Cinema and Antimatter Vivid have a new option Clouds: Shader, Vanilla or Off. Vivid can have the volumetric clouds of Cinema, and with Vanilla the clouds of other mods, such as Better Clouds, are in the picture.
