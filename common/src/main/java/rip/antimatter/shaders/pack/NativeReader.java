@@ -31,7 +31,7 @@ final class NativeReader {
         control("WATER_CLARITY", "Set how far you can see through water.", "0.5 0.75 1.0 1.25 1.5");
         boolean vivid = spec.defines.containsKey("VIVID");
         if (!vivid) control("SOFTNESS", "Adjust shadow softness.", "0.4 0.54 0.68 0.82 0.96");
-        control("HAZE", "Adjust haze in the distance.", "0.5 0.75 1.0 1.25 1.5");
+        control("HAZE", "Adjust haze in the distance, over Distant Land too.", "0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0");
         control("LAMP_STRENGTH", "Adjust colored light from nearby blocks.", "0.0 0.25 0.5 0.75 1.0");
         control("CLOUDS", "Choose the clouds in the sky. Vanilla also leaves room for the clouds of other mods.", "shader vanilla off");
         control("SHADOW_GRID", "Draw shadows in squares, this many along each edge of a block.", "off 8 16 32");

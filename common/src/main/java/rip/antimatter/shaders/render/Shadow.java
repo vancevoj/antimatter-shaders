@@ -1956,10 +1956,10 @@ final class Shadow {
 
     private static int compileMerge() {
         int vs = GlStateManager.glCreateShader(GL20C.GL_VERTEX_SHADER);
-        GlStateManager.glShaderSource(vs, java.util.List.of(MERGE_VSH));
+        GlStateManager.glShaderSource(vs, java.util.List.of(rip.antimatter.shaders.glsl.Older.fit(MERGE_VSH, rip.antimatter.shaders.Shaders.maxGlsl())));
         GlStateManager.glCompileShader(vs);
         int fs = GlStateManager.glCreateShader(GL20C.GL_FRAGMENT_SHADER);
-        GlStateManager.glShaderSource(fs, java.util.List.of(MERGE_FSH));
+        GlStateManager.glShaderSource(fs, java.util.List.of(rip.antimatter.shaders.glsl.Older.fit(MERGE_FSH, rip.antimatter.shaders.Shaders.maxGlsl())));
         GlStateManager.glCompileShader(fs);
         int prog = GlStateManager.glCreateProgram();
         GlStateManager.glAttachShader(prog, vs);

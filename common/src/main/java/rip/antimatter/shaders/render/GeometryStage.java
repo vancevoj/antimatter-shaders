@@ -52,7 +52,7 @@ public final class GeometryStage {
 
     private static int compile(String source) {
         int s = GL20C.glCreateShader(GL32C.GL_GEOMETRY_SHADER);
-        GL20C.glShaderSource(s, source);
+        GL20C.glShaderSource(s, rip.antimatter.shaders.glsl.Older.fit(source, rip.antimatter.shaders.Shaders.maxGlsl()));
         GL20C.glCompileShader(s);
         if (GL20C.glGetShaderi(s, GL20C.GL_COMPILE_STATUS) == 0) {
             String log = GL20C.glGetShaderInfoLog(s);

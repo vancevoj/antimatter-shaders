@@ -246,7 +246,7 @@ final class Compute {
         int program = GlStateManager.glCreateProgram();
         if (CrashGuard.loadProgram(program, key)) return new Started(c, program, 0, key, text);
         int s = GL20C.glCreateShader(GL43C.GL_COMPUTE_SHADER);
-        GL20C.glShaderSource(s, text);
+        GL20C.glShaderSource(s, rip.antimatter.shaders.glsl.Older.fit(text, rip.antimatter.shaders.Shaders.maxGlsl()));
         GL20C.glCompileShader(s);
         GL20C.glAttachShader(program, s);
         ShaderBridge.beforeLink(program, key);
