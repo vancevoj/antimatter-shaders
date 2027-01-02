@@ -34,6 +34,11 @@ public final class AmShaders {
     }
 
     public AmShaders(IEventBus modBus) {
+        try {
+            rip.antimatter.early.Say.more(AmShaders.class, "/assets/antimatter_shaders/lang/");
+        } catch (LinkageError olderCore) {
+            // it speaks English only
+        }
         Shaders.loadConfig();
         ShaderBridge.register(Shaders.HOST);
         Levels.register();

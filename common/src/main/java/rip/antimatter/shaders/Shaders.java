@@ -1,5 +1,6 @@
 package rip.antimatter.shaders;
 
+import rip.antimatter.early.Say;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import rip.antimatter.shaders.gui.Frames;
@@ -439,7 +440,7 @@ public final class Shaders {
         CrashGuard.built(true);
         terrainVertex(pipeline.terrainVertex);
         Log.info(packName + " for " + pipeline.dimension + " is back from before");
-        lastMessage = "Loaded " + packName;
+        lastMessage = Say.t("Loaded {}", packName);
         pipeline.later();
         packActive(true);
         graphics();
@@ -974,7 +975,7 @@ public final class Shaders {
             problems.add(ProgramError.pack(packName, t.getMessage() == null ? t.toString() : t.getMessage()));
         }
         announced = problems.size();
-        say(packName + (refused ? ": " : " failed: ") + t.getMessage(), ChatFormatting.RED);
+        say(refused ? packName + ": " + t.getMessage() : Say.t("{} failed: {}", packName, t.getMessage()), ChatFormatting.RED);
     }
 
     static IOException needsCompute() {
@@ -1052,7 +1053,7 @@ public final class Shaders {
         Log.info(msg);
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            mc.player.displayClientMessage(Component.literal(msg).withStyle(color), true);
+            mc.player.displayClientMessage(Component.literal(Say.t(msg)).withStyle(color), true);
         }
     }
 
@@ -1137,7 +1138,7 @@ public final class Shaders {
             Log.warn(ProgramError.report(packName, problems.subList(announced, problems.size())));
             announced = problems.size();
             int n = problems.size();
-            say(packName + ": " + n + (n == 1 ? " program failed" : " programs failed") + ", O shows where", ChatFormatting.YELLOW);
+            say(packName + ": " + Say.t(n == 1 ? "{} program failed, {} shows where" : "{} programs failed, {} shows where", n, "O"), ChatFormatting.YELLOW);
         }
     }
 
@@ -1297,7 +1298,7 @@ public final class Shaders {
             String crashed = CrashGuard.takeMessage();
             if (crashed != null) {
                 lastMessage = crashed;
-                mc.player.displayClientMessage(Component.literal(crashed).withStyle(ChatFormatting.YELLOW), false);
+                mc.player.displayClientMessage(Component.literal(Say.t(crashed)).withStyle(ChatFormatting.YELLOW), false);
             }
         }
         rip.antimatter.shaders.compat.Flywheel.frame(mc.level);

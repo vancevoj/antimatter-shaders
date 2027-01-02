@@ -48,7 +48,8 @@ final class Pen implements Glow.Canvas {
     }
 
     @Override
-    public void text(String s, float x, float y, float scale, int argb) {
+    public void text(String words, float x, float y, float scale, int argb) {
+        String s = rip.antimatter.early.Say.t(words);
         if (argb >>> 24 < 5) return; // the game takes nearly nothing for all of it
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
@@ -59,7 +60,7 @@ final class Pen implements Glow.Canvas {
 
     @Override
     public int width(String s) {
-        return font.width(s);
+        return font.width(rip.antimatter.early.Say.t(s));
     }
 
     @Override

@@ -423,12 +423,12 @@ public final class OptionsScreen extends Screen {
 
         @Override
         public void refresh() {
-            setMessage(Component.literal((shut() ? "Locked: " : "Not locked: ") + shortName(option)));
+            setMessage(Component.literal(rip.antimatter.early.Say.t((shut() ? "Locked: " : "Not locked: ") + shortName(option))));
         }
 
         @Override
         public List<Component> tooltip() {
-            return List.of(Component.literal(PackLock.help(shut())));
+            return List.of(Component.literal(rip.antimatter.early.Say.t(PackLock.help(shut()))));
         }
     }
 

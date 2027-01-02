@@ -1,5 +1,6 @@
 package rip.antimatter.shaders.gui;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.shaders.Progress;
 import rip.antimatter.shaders.Shaders;
 import net.minecraft.network.chat.Component;
@@ -22,7 +23,7 @@ final class Status {
         if (!world) return Component.translatable("antimatter_shaders.state.later");
         Matcher m = LOADED.matcher(Shaders.lastMessage());
         if (m.matches() && m.group(1).equals(pack)) return Component.translatable("antimatter_shaders.state.on_in", m.group(2));
-        return Shaders.active() || Shaders.lastMessage().isEmpty() ? Component.translatable("antimatter_shaders.state.on") : Component.literal(Shaders.lastMessage());
+        return Shaders.active() || Shaders.lastMessage().isEmpty() ? Component.translatable("antimatter_shaders.state.on") : Component.literal(Say.t(Shaders.lastMessage()));
     }
 
     static Component of(Progress p) {

@@ -1,5 +1,6 @@
 package rip.antimatter.shaders.gui;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.shaders.Shaders;
 import rip.antimatter.shaders.pack.ProgramError;
 import rip.antimatter.client.GlowUi;
@@ -48,7 +49,7 @@ public final class ErrorScreen extends Screen {
             if (themed) {
                 list.head(e.title(), w);
             } else {
-                list.line(0, Component.literal(e.title()).withStyle(ChatFormatting.WHITE), w);
+                list.line(0, Component.literal(Say.t(e.title())).withStyle(ChatFormatting.WHITE), w);
             }
             for (ProgramError.Group grp : e.groups()) {
                 String where = ProgramError.where(grp);
@@ -98,7 +99,7 @@ public final class ErrorScreen extends Screen {
         }
         super.render(g, mouseX, mouseY, partialTick);
         g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
-        Widgets.drawCentered(g, font, Component.literal(sub), 12, 19, width - 24, 0xA0A0A0);
+        Widgets.drawCentered(g, font, Component.literal(Say.t(sub)), 12, 19, width - 24, 0xA0A0A0);
     }
 
     @Override
@@ -119,7 +120,7 @@ public final class ErrorScreen extends Screen {
 
         void head(String text, int w) {
             rowWidth = w;
-            Line l = new Line(0, FormattedCharSequence.EMPTY, Component.literal(text));
+            Line l = new Line(0, FormattedCharSequence.EMPTY, Component.literal(Say.t(text)));
             l.head = text;
             addEntry(l);
         }
