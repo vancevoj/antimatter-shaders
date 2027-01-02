@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "id": "antimatter_shaders",
- "version": "0.5.2",
+ "version": "0.5.3",
  "name": "Antimatter Shaders",
  "description": "Shader packs in OptiFine and Iris format on Antimatter.",
  "authors": [
@@ -24,7 +24,7 @@
    "26.4.1"
   ],
   "java": ">=25",
-  "antimatter": ">=0.6.4"
+  "antimatter": ">=0.6.5"
  },
  "breaks": {
   "iris": "*"
