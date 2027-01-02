@@ -58,6 +58,17 @@ public final class OwnLand implements DistantHorizons.Link, LandBridge.Painter {
     }
 
     @Override
+    public boolean pictures() {
+        return true;
+    }
+
+    @Override
+    public boolean real() {
+        Distance d = Distance.current();
+        return d != null && d.pictured();
+    }
+
+    @Override
     public LandBridge.Mesh mesh() {
         return new Mesh();
     }

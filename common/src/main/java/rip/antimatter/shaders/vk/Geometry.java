@@ -101,6 +101,8 @@ final class Geometry implements Surroundings {
     private final boolean cast;
     /** Distant land for a program that knows only near land: it is told which block a rectangle stands for. */
     private final boolean joined;
+    /** Antimatter's own land, which says which picture belongs to a corner instead of moving it a little. */
+    private final boolean own;
     private final Set<String> has = new LinkedHashSet<>();
     private final Set<String> elements = new LinkedHashSet<>();
     private final String key;
@@ -116,6 +118,7 @@ final class Geometry implements Surroundings {
     Geometry(Kind kind, VertexFormat format, boolean quads, Colour colour, boolean cast, boolean joined) {
         this.kind = kind;
         this.joined = joined;
+        own = kind == Kind.FAR && rip.antimatter.shaders.compat.DistantHorizons.own();
         this.cast = cast;
         this.quads = quads;
         this.format = format;
@@ -133,7 +136,7 @@ final class Geometry implements Surroundings {
         }
         StringBuilder places = new StringBuilder(); // the text reads corners by their places in the format
         if (format != null) for (VertexFormatElement e : format.getElements()) places.append('.').append(e.offset());
-        key = kind + "|" + String.join(",", elements) + (format == null ? "" : places + "/" + format.getVertexSize()) + (kind == Kind.LAND ? "|" + colour + (LandData.COLOURED ? "|c" : "") : "") + (joined ? "|joined" : "") + (quads ? "|q" : "|t") + (cast ? "|cast" : "") + (kind == Kind.FAR ? "|2" : "") + "|23";
+        key = kind + "|" + String.join(",", elements) + (format == null ? "" : places + "/" + format.getVertexSize()) + (kind == Kind.LAND ? "|" + colour + (LandData.COLOURED ? "|c" : "") : "") + (joined ? "|joined" : "") + (quads ? "|q" : "|t") + (cast ? "|cast" : "") + (kind == Kind.FAR ? own ? "|own" + java.util.Arrays.toString(rip.antimatter.api.LandBridge.blocks()) : "|2" : "") + "|23";
     }
 
     /** Its vertices say whose they are ({@link Tags}). */
@@ -157,7 +160,8 @@ final class Geometry implements Surroundings {
     /** The vertex input of a pipeline made with this geometry. */
     Program.Vertices vertices() {
         if (kind == Kind.LAND) return new Program.Vertices(24, 1, new int[]{0, 1, 2}, new int[]{VK12.VK_FORMAT_R32G32B32_SINT, VK12.VK_FORMAT_R32_SFLOAT, VK12.VK_FORMAT_R32G32_SINT}, new int[]{0, 12, 16});
-        if (kind == Kind.FAR) return new Program.Vertices(16, 0, new int[]{0, 1, 2}, new int[]{VK12.VK_FORMAT_R16G16B16A16_UINT, VK12.VK_FORMAT_R8G8B8A8_UNORM, VK12.VK_FORMAT_R8G8B8A8_UINT}, new int[]{0, 8, 12});
+        // What only the corners of real chunks have is read from any place in the others, and not used there.
+        if (kind == Kind.FAR) return own ? new Program.Vertices(16, 0, FAR_PLACES, FAR_FORMATS, new int[]{0, 8, 12, 0, 0}) : new Program.Vertices(16, 0, new int[]{0, 1, 2}, new int[]{FAR_FORMATS[0], FAR_FORMATS[1], FAR_FORMATS[2]}, new int[]{0, 8, 12});
         if (format == null) return Program.Vertices.NONE;
         List<int[]> a = new ArrayList<>();
         for (VertexFormatElement e : format.getElements()) for (int i = 0; i < NAMES.length; i++) if (NAMES[i].equals(e.name())) a.add(new int[]{i, VulkanConst.toVk(e.format()), e.offset()});
@@ -168,6 +172,13 @@ final class Geometry implements Surroundings {
             o[i] = a.get(i)[2];
         }
         return new Program.Vertices(format.getVertexSize(), 0, l, f, o);
+    }
+
+    private static final int[] FAR_PLACES = {0, 1, 2, 3, 4}, FAR_FORMATS = {VK12.VK_FORMAT_R16G16B16A16_UINT, VK12.VK_FORMAT_R8G8B8A8_UNORM, VK12.VK_FORMAT_R8G8B8A8_UINT, VK12.VK_FORMAT_R8G8B8A8_UINT, VK12.VK_FORMAT_R16G16_UNORM};
+
+    /** The same for the corners of real chunks far away ({@code LandClose}). */
+    Program.Vertices real() {
+        return own ? new Program.Vertices(24, 0, FAR_PLACES, FAR_FORMATS, new int[]{0, 8, 12, 16, 20}) : vertices();
     }
 
     private static boolean any(Set<String> needed, String... names) {
@@ -207,7 +218,7 @@ final class Geometry implements Surroundings {
         if (vertex) {
             globals(s, needed);
             if (kind == Kind.LAND) land(s, needed);
-            else if (kind == Kind.FAR) far(s, needed, joined);
+            else if (kind == Kind.FAR) far(s, needed);
             else if (kind == Kind.CLOUDS) clouds(s, needed);
             else if (kind == Kind.PROBE) points(s, needed);
             else format(s, needed);
@@ -310,24 +321,27 @@ final class Geometry implements Surroundings {
      * As Distant Horizons describes its vertices: whole blocks from the mesh's corner (am_DrawColor brings that), light of the sky and of blocks in four
      * bits each, two bits for x and two for z that move a corner a hundredth of a block so that no sky shows through between two levels of detail.
      */
-    private static void far(StringBuilder s, Set<String> needed, boolean joined) {
+    private void far(StringBuilder s, Set<String> needed) {
         boolean block = joined && needed.contains("am_Entity");
         if (block) s.append("layout(std430, set = 1, binding = 7) readonly buffer am_StateBlock { int am_States[]; };\n");
         s.append("""
                 layout(location = 0) in uvec4 am_FarPlace;
                 layout(location = 1) in vec4 am_FarColor;
                 layout(location = 2) in uvec4 am_FarKind;
-                void am_fetch() {
-                    uint am_m = am_FarPlace.w >> 8u;
                 """);
+        if (own) s.append("layout(location = 3) in uvec4 am_FarPart;\nlayout(location = 4) in vec2 am_FarUv;\n");
+        if (own && block) s.append("const uint am_Kinds[16] = uint[](").append(java.util.Arrays.stream(rip.antimatter.api.LandBridge.blocks()).mapToObj(i -> i + "u").collect(java.util.stream.Collectors.joining(", "))).append(");\n");
+        s.append("void am_fetch() {\n    uint am_m = ").append(own ? "0u" : "am_FarPlace.w >> 8u").append(";\n");
+        if (own) s.append("    bool am_Real = (am_FarPlace.w >> 8u & 63u) == 63u;\n");
         if (needed.contains("am_Position")) s.append("    am_Position = vec3(am_FarPlace.xyz) + am_DrawColor.xyz + 0.01 * vec3((am_m & 1u) == 0u ? 0.0 : (am_m & 2u) == 0u ? 1.0 : -1.0, 0.0, (am_m & 16u) == 0u ? 0.0 : (am_m & 32u) == 0u ? 1.0 : -1.0);\n");
         // the game's water ends a ninth of a block below the block's edge: without this a thin line of the ground shows where the two meet
-        if (joined && needed.contains("am_Position")) s.append("    if (am_FarKind.x == 12u) am_Position.y -= 1.0 / 9.0;\n");
+        if (joined && needed.contains("am_Position")) s.append("    if (am_FarKind.x == 12u").append(own ? " && !am_Real" : "").append(") am_Position.y -= 1.0 / 9.0;\n");
+        if (own && needed.contains("am_Position")) s.append("    if (am_Real) am_Position += vec3(am_FarPart.xyz) / 256.0 - ((am_FarPart.w & 1u) != 0u ? vec3(greaterThan(am_FarPlace.xyz, uvec3(32767u))) * 65536.0 : vec3(0.0));\n");
         if (needed.contains("am_Color")) s.append("    am_Color = am_FarColor;\n");
         if (needed.contains("am_Normal")) s.append("    am_Normal = vec3[](vec3(0, -1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(1, 0, 0))[min(am_FarKind.y, 5u)];\n");
         if (needed.contains("am_DhMaterial")) s.append("    am_DhMaterial = int(am_FarKind.x);\n");
         still(s, needed);
-        if (block) s.append("    am_Entity = vec4(float(am_States[min(am_FarKind.z | am_FarKind.w << 8u, uint(am_States.length()) - 1u)] << 8 >> 8), am_FarKind.x == 12u ? 1.0 : 0.0, 2.0, 1.0);\n");
+        if (block) s.append("    am_Entity = vec4(float(am_States[min(").append(own ? "am_Kinds[min(am_FarKind.x, 15u)]" : "am_FarKind.z | am_FarKind.w << 8u").append(", uint(am_States.length()) - 1u)] << 8 >> 8), am_FarKind.x == 12u ? 1.0 : 0.0, 2.0, 1.0);\n");
         if (needed.contains("am_UV2")) s.append("    am_UV2 = ivec2(am_FarPlace.w >> 4u & 15u, am_FarPlace.w & 15u) * 16;\n");
         s.append("}\n");
     }

@@ -148,7 +148,8 @@ final class Vulkanizer {
         final Set<Integer> frags = new TreeSet<>();
         final List<Item> outs = new ArrayList<>();
         final Map<Item, Integer> attachment = new HashMap<>();
-        boolean discards, imageWrites, depth;
+        /** {@code gone}: the pictures of distant land ask for their holes at the end ({@link LandSkins#GONE}). */
+        boolean discards, imageWrites, depth, gone;
         int texCoords;
 
         Work(Stage stage, String source) {
@@ -584,6 +585,9 @@ final class Vulkanizer {
                 }
                 if (s.startsWith("am_") && !s.startsWith("am_n_") && !s.startsWith("am_f_")) {
                     note(s);
+                } else if (s.equals(LandSkins.GONE)) {
+                    discards = gone = true;
+                    use(s, i);
                 } else if (s.equals("discard") || s.equals("gl_FragDepth")) {
                     discards = true;
                 } else {
@@ -1340,6 +1344,7 @@ final class Vulkanizer {
                 w.own("    gl_FragDepth = gl_FragCoord.z;"); // for the ways through the program that do not set it
             }
             w.own(body);
+            if (stage == Stage.FRAGMENT && gone) w.own("    if (" + LandSkins.GONE + ") discard;");
             if (stage == Stage.TESS_CONTROL && !gives.isEmpty()) {
                 w.own("    if (gl_InvocationID == 0) {");
             }

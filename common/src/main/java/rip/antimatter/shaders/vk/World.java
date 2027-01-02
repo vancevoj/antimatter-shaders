@@ -14,6 +14,7 @@ import com.mojang.renderpearl.backend.vulkan.VulkanGpuTextureView;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPipeline;
 import rip.antimatter.shaders.Log;
 import rip.antimatter.shaders.Shaders;
+import rip.antimatter.shaders.glsl.LandSkins;
 import rip.antimatter.shaders.glsl.ProgramSpec;
 import rip.antimatter.shaders.glsl.Stage;
 import rip.antimatter.shaders.glsl.Translated;
@@ -271,7 +272,7 @@ public final class World {
         Made m = null;
         if (p != null) {
             try {
-                ProgramSpec spec = r.spec(p.name, x.shadow() ? ProgramSpec.Kind.SHADOW : ProgramSpec.Kind.GBUFFERS, p.sources, g, x.shadow() ? r.screens.shadow.slots(p) : slots(p, attachments));
+                ProgramSpec spec = r.spec(p.name, x.shadow() ? ProgramSpec.Kind.SHADOW : ProgramSpec.Kind.GBUFFERS, x.far() ? skins(p) : p.sources, g, x.shadow() ? r.screens.shadow.slots(p) : slots(p, attachments));
                 spec.bare = x == Role.LAND_SOLID || x == Role.LAND_CUTOUT;
                 m = new Made(new Program(p.name, r.compiler.compile(spec), Geometry.layout()), p);
             } catch (RuntimeException | StackOverflowError e) {
@@ -291,6 +292,22 @@ public final class World {
             reads(m);
         }
         return m;
+    }
+
+    private static final LandSkins.Names CORNER = new LandSkins.Names("am_FarPlace", "am_FarKind", "am_FarUv", "am_Position", "am_ModelView", "am_Projection", "gl_VertexID");
+
+    /** The program with the pictures of blocks on Antimatter's own land. One that takes its colour another way stays as it is. */
+    private static Map<Stage, String> skins(PackInfo.Program p) {
+        if (!rip.antimatter.shaders.compat.DistantHorizons.own() || p.sources.containsKey(Stage.GEOMETRY)) return p.sources;
+        LandSkins.Both b = LandSkins.lay(p.sources.getOrDefault(Stage.VERTEX, ""), p.sources.getOrDefault(Stage.FRAGMENT, ""), CORNER);
+        if (b == null) {
+            rip.antimatter.core.Log.info("Distant land: no pictures of blocks, " + p.name + " takes its colour another way");
+            return p.sources;
+        }
+        Map<Stage, String> out = new java.util.EnumMap<>(p.sources);
+        out.put(Stage.VERTEX, b.vertex());
+        out.put(Stage.FRAGMENT, b.fragment());
+        return out;
     }
 
     /** Where simply coloured things go: the first buffer of the pack's textured program. */
@@ -363,7 +380,12 @@ public final class World {
     // ---- the land behind the game's own
 
     /** {@code reads}: it looks at buffers the world is drawn into. */
-    record Far(Program program, long pipeline, Group group, boolean reads) {
+    record Far(Program program, long pipeline, /** for corners of real chunks */ long real, Group group, boolean reads) {
+        boolean pictured() {
+            for (Translated.Resource s : program.t.resources) if (s.name().equals(LandSkins.ATLAS)) return true;
+            return false;
+        }
+
     }
 
     private final Far[] fars = new Far[2];
@@ -390,8 +412,12 @@ public final class World {
             int b = s.type() == Translated.Type.SAMPLER ? ShaderPack.bufferIndex(s.name()) : -1;
             for (int a : attachments) reads |= a == b;
         }
-        return new Far(m.program, m.program.pipeline(new Program.State(to.pass, g.vertices(), VK12.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, true, 3 | VK12.VK_COMPARE_OP_LESS_OR_EQUAL << 2, 0, 0, blend,
-                mask(m, to.attachments, blend, 15), Float.isNaN(m.about.alphaTest) ? -1 : m.about.alphaTest, false, false)), to, reads);
+        long[] lines = new long[2];
+        for (int k = 0; k < 2; k++) {
+            lines[k] = m.program.pipeline(new Program.State(to.pass, k == 0 ? g.vertices() : g.real(), VK12.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, true, 3 | VK12.VK_COMPARE_OP_LESS_OR_EQUAL << 2, 0, 0, blend,
+                    mask(m, to.attachments, blend, 15), Float.isNaN(m.about.alphaTest) ? -1 : m.about.alphaTest, false, false));
+        }
+        return new Far(m.program, lines[0], lines[1], to, reads);
     }
 
     void begin(Far f, Image depth) {

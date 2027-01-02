@@ -41,7 +41,7 @@ public final class Distance {
     public static final class Mesh {
         private Gpu.Buffer buffer;
         private int ready;
-        private volatile int vertices;
+        private volatile int vertices, stride = 16;
         private volatile boolean closed;
 
         public Mesh() {
@@ -57,6 +57,7 @@ public final class Distance {
             Gpu.Buffer from = new Gpu.Buffer(data.remaining(), VK12.VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, false);
             Gpu.copy(data, from.address);
             vertices = count;
+            stride = data.remaining() / count;
             UPLOADS.add(new Upload(this, from, count));
         }
 
@@ -82,6 +83,7 @@ public final class Distance {
         if (indices != null) indices.close();
         indices = null;
         indexed = 0;
+        LandPictures.close();
     }
 
     /** Copies what came since the last time. Outside of a pass. */
@@ -135,6 +137,7 @@ public final class Distance {
     /** One of the two programs is being given its images: the depth is what they draw into, so they get the other one. */
     boolean drawing;
     private World.Far program;
+    private boolean real;
     private boolean blended;
     private final ByteBuffer push = MemoryUtil.memCalloc(Program.PUSH);
 
@@ -211,11 +214,14 @@ public final class Distance {
         VkCommandBuffer c = r.commands;
         copy(c);
         if (indices == null) return;
+        if (DistantHorizons.own()) LandPictures.ready();
         World.Far p = r.world.far(blended);
+        if (p == null) return; // it did not compile, and the pack has said so
         if (blended && p.reads()) r.world.copies(c);
         r.world.begin(p, joined ? r.targets.depth : depth);
         Passes.scissor(c, 0, 0, r.targets.width, r.targets.height); // the last deferred pass may have filled only a part
         program = p;
+        real = false;
         VK12.vkCmdBindPipeline(c, 0, p.pipeline());
         drawing = true;
         r.screens.bindWorld(p.program());
@@ -229,6 +235,12 @@ public final class Distance {
         VK12.vkCmdBindIndexBuffer(c, indices.handle, 0, VK12.VK_INDEX_TYPE_UINT32);
         push.putInt(0, blended ? Role.FAR_BLENDED.stage : Role.FAR_SOLID.stage);
         VK12.vkCmdPushConstants(c, p.program().layout, VK12.VK_SHADER_STAGE_ALL_GRAPHICS, 0, push);
+    }
+
+    /** Its program for land has the pictures of blocks ({@link rip.antimatter.shaders.glsl.LandSkins}). */
+    public boolean pictured() {
+        World.Far p = r.world.far(false);
+        return p != null && p.pictured();
     }
 
     /** Whether {@link #begin} found everything it needs. */
@@ -256,6 +268,11 @@ public final class Distance {
     /** Only some of its corners. */
     public void mesh(Mesh m, int first, int count) {
         if (m.buffer == null || first + count > m.ready) return;
+        // The corners of a real chunk are longer: where in its block they are, and where in the picture of all blocks.
+        if (m.stride > 16 != real) {
+            real = !real;
+            VK12.vkCmdBindPipeline(r.commands, 0, real ? program.real() : program.pipeline());
+        }
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VK12.vkCmdBindVertexBuffers(r.commands, 0, stack.longs(m.buffer.handle), stack.longs(0));
         }

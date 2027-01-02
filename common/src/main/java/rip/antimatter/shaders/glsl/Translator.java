@@ -119,10 +119,12 @@ public final class Translator {
         public boolean dh;
         /** With {@link #dh}: it is the pack's program for near land, and mc_Entity comes from the number of what the corner is made of. */
         public boolean farBlocks;
+        /** With {@link #dh}: Antimatter's own land, whose corners name a picture ({@link LandSkins}) where others say which way a corner moves. */
+        public boolean landSkins;
     }
 
     /** Distant Horizons vertex locations (bound by the add-on's DH program when DH hands it a buffer). */
-    public static final int DH_POS = 0, DH_COLOR = 1, DH_DATA = 2, DH_OFFSET = 3;
+    public static final int DH_POS = 0, DH_COLOR = 1, DH_DATA = 2, DH_OFFSET = 3, DH_UV = 4;
 
     /**
      * The extended terrain attributes: name, location (Antimatter's ShaderBridge.EXT_*), and how the pack's variable is
@@ -503,7 +505,7 @@ public final class Translator {
             if (t.worldTextures != null) {
                 for (Map.Entry<String, String> s : declaredSamplers.entrySet()) {
                     String n = s.getKey();
-                    if (s.getValue().equals("sampler2D") && !IN_WORLD.matcher(n).matches() && !t.worldTextures.contains(n)) {
+                    if (s.getValue().equals("sampler2D") && !IN_WORLD.matcher(n).matches() && !t.worldTextures.contains(n) && !n.equals(LandSkins.SAMPLER) && !n.equals(LandSkins.ATLAS)) {
                         rename.put(n, "Sampler0");
                     }
                 }
@@ -1197,6 +1199,7 @@ public final class Translator {
             out.append("layout(location = ").append(DH_COLOR).append(") in vec4 am_dhColor;\n");
             out.append("layout(location = ").append(DH_DATA).append(") in uvec4 am_dhData;\n");
             out.append("layout(location = ").append(DH_OFFSET).append(") in uvec4 am_dhOffset;\n");
+            if (t.landSkins) out.append("layout(location = ").append(DH_UV).append(") in vec2 am_dhUv;\n");
             out.append("uniform int am_dhHasOffset;\n");
             out.append("uniform float am_dhMicro;\n");
             if (t.farBlocks) out.append("uniform float am_farBlock[16];\n");
@@ -1377,11 +1380,11 @@ public final class Translator {
             out.append("        am_p += vec3(am_dhOffset.xyz) / 256.0;\n");
             out.append("        if ((am_dhOffset.w & 1u) != 0u) am_p -= vec3(greaterThan(am_dhPos.xyz, uvec3(32767u))) * 65536.0;\n");
             out.append("    }\n");
-            out.append("    uint am_m = (am_dhPos.w >> 8u) & 255u;\n");
+            out.append("    uint am_m = ").append(t.landSkins ? "0u" : "(am_dhPos.w >> 8u) & 255u").append(";\n");
             out.append("    am_p.x += (am_m & 1u) != 0u ? ((am_m & 2u) != 0u ? -am_dhMicro : am_dhMicro) : 0.0;\n");
             out.append("    am_p.z += (am_m & 16u) != 0u ? ((am_m & 32u) != 0u ? -am_dhMicro : am_dhMicro) : 0.0;\n");
             // the game's water ends a ninth of a block below the block's edge: without this a thin line of the ground shows where the two meet
-            if (t.farBlocks) out.append("    if (am_dhData.x == 12u) am_p.y -= 1.0 / 9.0;\n");
+            if (t.farBlocks) out.append("    if (am_dhData.x == 12u && am_dhHasOffset == 0) am_p.y -= 1.0 / 9.0;\n"); // a real chunk far away has its water where it is
             out.append("    Position = am_p;\n");
             out.append("    Color = am_dhColor;\n");
             out.append("    uint am_l = am_dhPos.w & 255u;\n");
@@ -1437,6 +1440,7 @@ public final class Translator {
             out.append("    am_d = dot(am_d, am_d) > 0.0 ? normalize(am_d) : vec2(1.0, 0.0);\n    vec2 am_o = vec2(-am_d.y, am_d.x) * LineWidth / ScreenSize;\n    if (am_o.x < 0.0) am_o = -am_o;\n");
             out.append("    gl_Position = vec4((am_n1 + vec3((gl_VertexID & 1) == 0 ? am_o : -am_o, 0.0)) * gl_Position.w, gl_Position.w);\n");
         } else out.append("    am_main();\n");
+        if (stage == FRAGMENT && t.landSkins) out.append("    if (").append(LandSkins.GONE).append(") discard;\n");
         if (stage == FRAGMENT && (t.alphaRef >= 0 || t.alphaUniform)) {
             String o0 = null;
             if (used.contains("am_FragData")) {

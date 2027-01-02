@@ -98,6 +98,8 @@ public final class Renderer implements PackRenderer {
         if (water != null) water.sources.computeIfPresent(Stage.FRAGMENT, (t, s) -> rip.antimatter.shaders.glsl.FarWater.own(s));
         for (PackInfo.Texture t : info.textures) if (t.stage == null || t.stage.equals("gbuffers")) own.add(t.name);
         for (PackInfo.Image i : info.images) if (i.sampler != null) own.add(i.sampler);
+        own.add(rip.antimatter.shaders.glsl.LandSkins.SAMPLER);
+        own.add(rip.antimatter.shaders.glsl.LandSkins.ATLAS);
         pairs = info.textures.stream().anyMatch(Shorter::pairs);
         state = new FrameState();
         state.moving = joins;

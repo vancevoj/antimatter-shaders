@@ -1,6 +1,7 @@
 package rip.antimatter.shaders.vk;
 
 import com.mojang.renderpearl.backend.vulkan.VulkanConst;
+import rip.antimatter.shaders.glsl.LandSkins;
 import rip.antimatter.shaders.lamps.LampVolume;
 import rip.antimatter.shaders.lamps.PlacedLamps;
 import rip.antimatter.shaders.pack.BlackWatch;
@@ -572,6 +573,16 @@ final class Screens {
         if (noise != null && name.equals(NoiseVolume.SAMPLER)) {
             out[0] = noise.view;
             out[1] = Gpu.sampler(Gpu.LINEAR);
+            return null;
+        }
+        if (name.equals(LandSkins.SAMPLER) && LandPictures.sheet() != null) {
+            out[0] = LandPictures.sheet().view;
+            out[1] = Gpu.sampler(Gpu.ATLAS);
+            return null;
+        }
+        if (name.equals(LandSkins.ATLAS)) {
+            out[0] = LandPictures.blocks();
+            out[1] = Gpu.sampler(Gpu.ATLAS);
             return null;
         }
         boolean compare = glsl.contains("Shadow");
