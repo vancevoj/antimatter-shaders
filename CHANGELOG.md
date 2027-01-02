@@ -1,5 +1,9 @@
 # Antimatter Shaders changelog
 
+## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
+
+- Antimatter Cinema and Antimatter Vivid: water seen from high above is calm, with a soft light of the sun on it. The waves lay in it as a pattern of crossing lines.
+
 ## 0.5.2 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - 26.4.1: the world is no longer black with shader packs on AMD graphics cards with AMD's own driver, which is every AMD card on Windows. The driver's compiler lost values in long programs, now it gets them already simplified. This was so with nearly every pack, Antimatter Cinema and Vivid too. ([#5](https://github.com/vancevoj/antimatter-shaders/issues/5))
