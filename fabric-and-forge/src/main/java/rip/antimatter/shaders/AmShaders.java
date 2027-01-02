@@ -34,6 +34,11 @@ public final class AmShaders {
     }
 
     public AmShaders(IEventBus modBus) {
+        try {
+            rip.antimatter.early.Say.more(AmShaders.class, "/assets/antimatter_shaders/lang/");
+        } catch (LinkageError olderCore) {
+            // it speaks English only
+        }
         if (rip.antimatter.shaders.plain.StandBack.on()) {
             Log.warn("Shader packs are off: another mod changes how Minecraft writes its vertices");
             return;

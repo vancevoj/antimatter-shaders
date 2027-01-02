@@ -1,5 +1,6 @@
 package rip.antimatter.shaders.gui;
 
+import rip.antimatter.early.Say;
 import rip.antimatter.shaders.Progress;
 import rip.antimatter.shaders.Shaders;
 import rip.antimatter.early.Glow;
@@ -49,7 +50,7 @@ public final class Notice {
         }
         if (themed) return;
         String now = building != null ? line(building) : System.nanoTime() < until ? words : "";
-        if (!now.isEmpty() && (building != null || !now.equals(sent))) message.accept(Component.literal(now));
+        if (!now.isEmpty() && (building != null || !now.equals(sent))) message.accept(Component.literal(Say.t(now)));
         sent = now;
     }
 
