@@ -1,12 +1,16 @@
 # Antimatter Shaders 1.12.2
 
-Adds Cinema and Vivid to Antimatter on the Minecraft Java 1.12.2 client. Version 0.5.1. This branch includes the Forge and standalone editions. [Other versions and changelog](https://github.com/vancevoj/antimatter-shaders).
+Adds Cinema, Vivid and support for local shader packs to Antimatter on the Minecraft Java 1.12.2 client. Version 0.5.3. This branch includes the Forge and standalone editions. [Other versions and changelog](https://github.com/vancevoj/antimatter-shaders).
 
 ## Install
 
 Use Java 8 for the game. Install [Antimatter](https://github.com/vancevoj/antimatter) for 1.12.2 first. With Forge, put the matching shader jar next to Antimatter in the client mods folder. Without a loader, open the standalone shader jar after installing Antimatter.
 
-Choose Cinema or Vivid in Video Settings. Each pack remembers its own Low, Medium or High setting. This edition supports the two built-in packs in the Overworld.
+Open Video Settings and choose Shader Packs. Cinema and Vivid are included. Each remembers its own quality setting.
+
+For an OptiFine-format pack, open Shader Packs Folder and put the pack's zip or folder in `shaderpacks/`. Keep its `shaders/` directory intact. Select the pack and click Apply. Pack Options saves settings separately for each pack. Choose None to return to Minecraft's own graphics.
+
+File packs need the matching Antimatter client build, Terrain renderer and an OpenGL 3.0 or newer compatibility context. File packs use vertex buffers while active and keep your saved VBO setting. A pack can require a newer driver. Packs that require compute shaders or storage buffers are unsupported. Other packs are installed separately and keep their own licenses.
 
 ## Build
 

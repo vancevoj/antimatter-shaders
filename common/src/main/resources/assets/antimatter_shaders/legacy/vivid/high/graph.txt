@@ -1,4 +1,8 @@
 table 6 64 64
 slot 7 RGBA8 0.25 false
+clouds slot 9 RGBA16F 0.375 false
+clouds slot 8 RGBA16F 0.75 true
+clouds pass cumulus_high 9
+clouds pass gather_high 8
 pass radiance 7
 pass finish -1

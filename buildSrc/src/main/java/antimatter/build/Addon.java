@@ -24,7 +24,7 @@ public final class Addon {
         Tools tools = new Tools(jdk);
         Path out = Tools.make(root.resolve("build"));
         List<Path> cp = ((List<String>) core.get("compile")).stream().map(Path::of).toList();
-        if (cp.isEmpty() || !Files.isRegularFile(cp.get(0).resolve("ee/vance/antimatter/shading/Pack.class")))
+        if (cp.isEmpty() || !Files.isRegularFile(cp.get(0).resolve("rip/antimatter/shading/Pack.class")))
             throw new IllegalStateException("Rebuild the Antimatter client before compiling its shaders");
         Path classes = tools.javac(out.resolve("classes"), cp, Tools.files(root.resolve("src/main/java"), ".java"), "8");
         Path installer = root.resolve("src/installer/java");
