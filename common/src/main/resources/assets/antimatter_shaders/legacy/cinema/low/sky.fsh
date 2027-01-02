@@ -254,7 +254,7 @@ vec4 cloudMarch(vec3 dir, int steps, float shift, float reach) {
 vec4 cloudColor(vec3 dir, vec4 c) {
     if (c.z <= 0.002) return vec4(0.0);
     float glow = goldenHour(), clear = clearSky();
-    vec3 sunlit = mix(vec3(0.42,0.53,0.80),mix(vec3(2.80,2.62,2.36),vec3(3.45,1.32,0.48),glow),step(0.0,am_sunDir.y))
+    vec3 sunlit = mix(vec3(0.42,0.53,0.80),mix(vec3(2.56,2.46,2.30),vec3(3.00,1.36,0.62),glow),step(0.0,am_sunDir.y))
                 * (smoothstep(0.0,0.10,abs(am_sunDir.y))*(0.10+0.90*clear*clear));
     vec3 above = (skyTop()*0.50+skyLine()*0.36)*(1.0+1.25*am_weather.x);
     vec3 color = sunlit*(c.x*0.325)+above*c.y;
@@ -285,19 +285,19 @@ float cirrus(vec3 dir) {
 }
 vec3 cirrusColor(vec3 dir) {
     float mu = dot(dir,lightDir());
-    vec3 sunlit = mix(vec3(0.42,0.53,0.80),mix(vec3(2.60,2.50,2.32),vec3(3.10,1.36,0.62),goldenHour()),step(0.0,am_sunDir.y))
+    vec3 sunlit = mix(vec3(0.42,0.53,0.80),mix(vec3(2.10,2.06,1.98),vec3(2.70,1.34,0.72),goldenHour()),step(0.0,am_sunDir.y))
                 * smoothstep(0.0,0.10,abs(am_sunDir.y));
     return sunlit*(0.20+0.07*min(lobe(mu,0.55),3.0))+skyTop()*0.30+skyLine()*0.26;
 }
 
-// Like film: deep shadows with a cool cast, warm lights with a soft shoulder.
+// Like a film camera on a real day: deep shadows, lights with a soft shoulder, and no more color than there is.
 vec3 develop(vec3 c, float edge) {
     vec3 shoulder = 0.88 * c;
     vec3 film = c * (1.054 + shoulder) / (1.0 + c * (0.20 + shoulder));
-    film = mix(film, film*film*(3.0-2.0*film), 0.34 * step(0.0,1.0-max(film.r,max(film.g,film.b))) );
+    film = mix(film, film*film*(3.0-2.0*film), 0.40 * step(0.0,1.0-max(film.r,max(film.g,film.b))) );
     float y = am_luma(film);
-    film = mix(vec3(y),film,1.060);
-    film += vec3(-0.012,0.001,0.017) * sat(1.0 - 2.6 * y) + vec3(0.018,0.004,-0.014) * smoothstep(0.45,0.95,y);
+    film = mix(vec3(y),film,0.920);
+    film += vec3(-0.006,0.000,0.006) * sat(1.0 - 2.6 * y) + vec3(0.010,0.004,-0.010) * smoothstep(0.45,0.95,y);
     return max(film,vec3(0.0)) * (1.0 - 0.46 * edge);
 }
 
@@ -307,10 +307,13 @@ vec4 sky(vec3 dir) {
     vec3 sun = mix(vec3(1.0,0.91,0.74),vec3(1.0,0.47,0.19),goldenHour());
     c += sun * pow4(pow4(pow4(mu))) * clearSky() * 0.52;
     if (am_state.x == 0) {
+#ifdef OWN_CLOUDS
         float ice = cirrus(dir);
         c = mix(c,cirrusColor(dir),ice);
         vec4 cloud = cloudColor(dir,cloudMarch(dir,7,0.5,1e6));
-        c = develop((c*(1.0-cloud.a)+cloud.rgb)*EXPOSURE,0.0);
+        c = c*(1.0-cloud.a)+cloud.rgb;
+#endif
+        c = develop(c*EXPOSURE,0.0);
     }
     return vec4(c,1.0);
 }

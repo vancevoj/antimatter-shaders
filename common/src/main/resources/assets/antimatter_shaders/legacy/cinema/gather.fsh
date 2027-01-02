@@ -65,7 +65,7 @@ uniform ivec2 eyeBrightnessSmooth;
 #define am_lampTint(pos,normal,warm) (warm)
 uniform sampler3D nativeNoise;
 #define am_noise(p) textureLod(nativeNoise,p,0.0)
-#define am_target vec4(max(vec2(1.0),floor(vec2(viewWidth,viewHeight)*0.75+0.5)),1.0/max(vec2(1.0),floor(vec2(viewWidth,viewHeight)*0.75+0.5)))
+#define am_target vec4(max(vec2(1.0),floor(vec2(viewWidth,viewHeight)*0.5+0.5)),1.0/max(vec2(1.0),floor(vec2(viewWidth,viewHeight)*0.5+0.5)))
 #define am_reset 0.0
 uniform sampler2D colortex7;
 uniform sampler2D colortex8;
@@ -128,7 +128,6 @@ vec3 lampColor(int id) {
     return vec3(1.00,0.49,0.15);
 }
 
-
 vec3 skyTop() { return am_frame(ivec2(0,63)).rgb; }
 vec3 skyLine() { return am_frame(ivec2(1,63)).rgb; }
 vec3 sunTint() { return am_frame(ivec2(2,63)).rgb; }
@@ -170,19 +169,24 @@ vec3 weatherMap(vec2 p) {
     return vec3(min(firm,1.0),tall,(0.11+0.20*am_weather.x)*mix(n.a,n.b,0.5*am_weather.x));
 }
 
-// The full picture of the clouds is as large as the world's on High and three quarters of it on Medium. Sixteen frames fill it.
-vec2 cloudGrid() { return max(vec2(1.0),floor(am_screen.xy*(AM_LEVEL >= 2 ? 1.0 : 0.75)+0.5)); }
+// The clouds have a picture of their own, three quarters as wide as the world's on High and half as wide below. Four frames fill it.
+vec2 cloudGrid() { return max(vec2(1.0),floor(am_screen.xy*(AM_LEVEL >= 2 ? 0.75 : 0.5)+0.5)); }
 int frame() { return am_frameIndex; }
-// Far apart from one frame to the next.
-ivec2 turn() {
-    int i = frame()&15;
-    ivec2 a = ivec2(i&1,((i>>1)^i)&1), b = ivec2((i>>2)&1,((i>>3)^(i>>2))&1);
-    return a.yx*2+b.yx;
-}
+// Across from the one before in every frame.
+ivec2 turn() { int i = frame()&3; return ivec2((i+1)>>1&1,i&1); }
 vec3 skyRay(vec2 uv) { return unit(mat3(am_viewInv)*(am_projInv*vec4(uv*2.0-1.0,1.0,1.0)).xyz); }
 
-// Puts the clouds together from sixteen frames. What was there last time is followed to where it stands now,
-// so the picture stays sharp and calm while the eye turns and moves.
+// From where to where a ray is in the layer of the clouds, in blocks. Nothing of it: the first is not smaller than the second.
+const float FARTHEST = 7600.0;
+vec2 cloudSpan(vec3 dir) {
+    float up = abs(dir.y) > 0.0005 ? dir.y : (dir.y >= 0.0 ? 0.0005 : -0.0005);
+    vec2 limits = (vec2(BASE,TOP)-am_camera.y)/up;
+    return vec2(max(0.0,min(limits.x,limits.y)),min(FARTHEST,max(limits.x,limits.y)));
+}
+
+// Puts the clouds together from four frames and more. What was there last time is followed to where it stands now, so the picture stays sharp and
+// calm while the eye turns and moves. x and y: light, z: how much is covered, w: that times how far away it is in thousands of blocks. All of them
+// fade together, so they may be mixed. Below 0: nobody has looked there, land is in front of it.
 vec4 before(vec2 p, vec2 size) {
     // A reading that keeps edges sharp when it falls between the texels.
     vec2 c = floor(p-0.5)+0.5, f = p-c, g = f*f, k = g*f;
@@ -193,82 +197,54 @@ vec4 before(vec2 p, vec2 size) {
     return sum/(s.x*s.y+s.x*(w0.y+w3.y)+s.y*(w0.x+w3.x));
 }
 vec4 am_run_0() {
-    ivec2 texel = ivec2(gl_FragCoord.xy);
-    vec2 full = am_target.xy, few = vec2(vec2(textureSize(colortex7, 0)));
-    ivec2 cell = min(texel/4,ivec2(few)-1), now = turn();
-    vec2 at = (vec2(texel-now)*0.25+0.5);
-    ivec2 mid = clamp(ivec2(at),ivec2(0),ivec2(few)-1);
-    vec4 low = vec4(1e9), high = vec4(-1e9), near = vec4(0.0);
-    float sum = 0.0, first = 1e9, seen = 0.0;
-    vec4 around[9];
+    ivec2 texel = ivec2(gl_FragCoord.xy), few = ivec2(vec2(textureSize(colortex7, 0))), now = turn();
+    vec2 full = am_target.xy, at = vec2(texel-now)*0.5;
+    ivec2 mid = ivec2(floor(at+0.5));
+    vec4 low = vec4(1e9), high = vec4(-1e9), near = vec4(0.0), calm = vec4(0.0), own = vec4(0.0,0.0,0.0,-1.0);
+    float sum = 0.0, all_ = 0.0;
     for (int i=0; i<9; ++i) {
-        around[i] = texelFetch(colortex7, clamp(mid+ivec2(i%3-1,i/3-1),ivec2(0),ivec2(few)-1), 0);
-        if (around[i].w > 0.0 && around[i].z > 0.0) first = min(first,around[i].w);
-        else seen = max(seen,around[i].w);
-    }
-    for (int i=0; i<9; ++i) {
-        ivec2 q = clamp(mid+ivec2(i%3-1,i/3-1),ivec2(0),ivec2(few)-1);
-        vec4 v = around[i];
-        if (v.w <= 0.0) continue;
-        if (v.z <= 0.0) {
-            // Land stands in front of where the clouds are: it says nothing about them.
-            if (first < 1e8 && v.w < 0.85*first) continue;
-            v.w = 7600.0;
-        }
-        vec2 away = abs(at-0.5-vec2(q));
-        float w = max(1.0-away.x,0.0)*max(1.0-away.y,0.0)+0.0005;
+        ivec2 q = clamp(mid+ivec2(i%3-1,i/3-1),ivec2(0),few-1);
+        vec4 v = texelFetch(colortex7, q, 0);
+        if (i == 4) own = v;
+        if (v.w < 0.0) continue;
+        vec2 away = at-vec2(q);
+        float w = exp(-2.0*dot(away,away));
         near += v*w; sum += w;
+        w = sqrt(sqrt(w)); calm += v*w; all_ += w;
         low = min(low,v); high = max(high,v);
     }
-    // All of this texel lies behind land that stands in front of the clouds around it, or that has just come: what is behind it is not known any more.
-    vec4 own = texelFetch(colortex7, cell, 0);
-    if (own.w > 0.0 && own.z <= 0.0 && first < 1e8 && own.w < 0.85*first) return vec4(0.0,0.0,0.0,own.w);
-    if (sum <= 0.0) return vec4(0.0);
-    near /= sum;
+    if (sum <= 0.0) return vec4(0.0,0.0,0.0,-1.0);
+    near /= sum; calm /= all_;
     vec3 ray = skyRay(gl_FragCoord.xy/full);
+    // How far away it is. Where there is none, as far as the middle of the layer.
+    vec2 span = cloudSpan(ray);
+    float d = near.z > 0.004 ? near.w/near.z*1000.0 : min(0.5*(span.x+span.y),6000.0);
     // The eye has moved, and the wind has carried the clouds on.
-    vec4 was = am_prevView*vec4(ray*near.w+am_moved+vec3((8192.0/3600.0)*am_timeStep,0.0,0.0),1.0);
+    vec4 was = am_prevView*vec4(ray*d+am_moved+vec3((8192.0/3600.0)*am_timeStep,0.0,0.0),1.0);
     vec4 clip = am_prevProj*vec4(was.xyz,1.0);
     vec2 uv = clip.xy/max(clip.w,1e-5)*0.5+0.5;
-    bool kept = clip.w > 0.0 && all(greaterThan(uv,vec2(0.0))) && all(lessThan(uv,vec2(1.0)));
-    vec4 old = vec4(0.0);
-    float knew = 7600.0;
-    if (kept) {
-        vec2 p = uv*full;
-        ivec2 same = ivec2(p);
-        old = texelFetch(colortex8, clamp(same,ivec2(0),ivec2(full)-1), 0);
-        kept = old.w > 0.0 && old.w < 1e5;
-        knew = old.w;
-        // Land stood here, or right beside it, until now and has moved away: what is remembered ends at it. The clouds behind it are new.
-        if (first < 1e8) for (int i=0; i<5; ++i) {
-            vec4 v = i == 0 ? old : texelFetch(colortex8, clamp(same+ivec2(i == 1 ? 2 : i == 2 ? -2 : 0,i == 3 ? 2 : i == 4 ? -2 : 0),ivec2(0),ivec2(full)-1), 0);
-            if (v.w < (v.z <= 0.002 ? 0.85 : 0.5)*first) kept = false;
-        }
-        if (kept && any(greaterThan(abs(fract(p)-0.5),vec2(0.02)))) old = before(p,full);
+    bool mine = all(equal(texel,mid*2+now));
+    vec4 fresh = mine && own.w >= 0.0 ? own : near;
+    if (clip.w <= 0.0 || any(lessThan(uv,vec2(0.0))) || any(greaterThan(uv,vec2(1.0)))) return calm;
+    vec4 old = before(uv*full,full), lone = texture(colortex8, uv);
+    if (lone.w < 0.0 || old.w < -0.0005) {
+        // Beside what was hidden: only what is known there counts.
+        old = texelFetch(colortex8, clamp(ivec2(uv*full),ivec2(0),ivec2(full)-1), 0);
+        if (old.w < 0.0) return calm;
     }
-    // Where the picture's size does not divide by four, its last rows have no texel of their own in the small one. They follow their neighbours.
-    bool rim = any(greaterThan(texel,ivec2(few)*4-1));
-    bool mine = rim || texel == cell*4+now;
-    vec4 fresh = mine && !rim ? own : near;
-    if (mine && fresh.w <= 0.0) fresh = near;
-    // No cloud anywhere around and land that is nearer than what is remembered: that was behind it.
-    if (first > 1e8 && kept && seen < 0.85*knew && own.w > 0.0) return vec4(0.0,0.0,0.0,max(own.w,1.0));
-    if (fresh.z <= 0.0) fresh.w = 7600.0;
-    if (!kept) return near.z > 0.0 ? near : vec4(0.0,0.0,0.0,max(seen,1.0));
-    if (old.z <= 0.002) old.w = 7600.0;
-    // A small puff is met by one ray and missed by the next. So what is remembered counts for more than a single look, and it is only
-    // drawn towards what stands around it now, not cut off at it. Only where the eye passes clouds quickly the new picture has to win.
-    float calmly = smoothstep(900.0,3200.0,near.w), rush = smoothstep(0.0004,0.0040,length(am_moved)/max(near.w,1.0));
-    // The same while the eye turns: what has just come into view would stay coarse for long.
-    if (kept) rush = max(rush,0.85*smoothstep(0.35,2.5,distance(uv*full,gl_FragCoord.xy)));
-    if (mine || rush > 0.0) {
-        vec4 room = (high-low)*0.30+vec4(0.02,0.02,0.02,40.0+400.0*calmly);
-        old = mix(old,clamp(old,low-room,high+room),rim ? 1.0 : max(rush,0.12));
-    }
-    old = max(mine ? mix(old,fresh,max(mix(0.16,0.10,calmly),0.45*rush)) : old,vec4(0.0,0.0,0.0,1.0));
-    if (old.z <= 0.002) old.w = max(seen,1.0);
-    return old;
+    old = max(old,vec4(0.0));
+    // Nothing leaves what stands around it now by much. A small puff is met by one ray and missed by the next, so there is some room.
+    vec4 room = (high-low)*0.25+vec4(0.03,0.03,0.03,0.03);
+    old = clamp(old,low-room,high+room);
+    // A texel has a look of its own in every fourth frame. The mean goes over a fifth of a second whatever the frame rate is, and over less where the eye passes clouds quickly.
+    float rush = smoothstep(0.0006,0.0060,length(am_moved)/max(d,1.0));
+    float share = clamp(am_timeStep*4.0/0.20,0.07,0.40);
+    // Since how many frames is this place in view? It came in at the edge the picture moves away from. Young ones have little behind them, so what they see now counts for more.
+    vec2 here = gl_FragCoord.xy/full, move = here-uv, way = mix(1.0-here,here,step(0.0,move))/max(abs(move),vec2(1e-5));
+    float young = 1.0/(1.0+min(way.x,way.y)*0.25);
+    return mine ? mix(old,mix(fresh,calm,0.7*smoothstep(0.1,0.3,young)),max(max(share,young),0.5*rush)) : mix(old,calm,max(0.30*rush,0.5*smoothstep(0.1,0.4,young)));
 }
+
 layout(location = 0) out vec4 am_out;
 void main() {
     am_uv = gl_FragCoord.xy * am_target.zw;
