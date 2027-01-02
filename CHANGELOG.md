@@ -15,6 +15,10 @@
 - Antimatter Shaders speaks Spanish when Minecraft does, for Spain and for every country in Latin America.
 - 1.21.1: Bliss 3.0.0 has its water near you again. Packs that test the transparency themselves got a fixed value instead of their own, and Bliss gives its water less than that.
 
+## Next version | Minecraft 26.3, for NeoForge, Fabric and without a mod loader
+
+- The first version for 26.3, with Antimatter Cinema and Antimatter Vivid and everything else that 26.4.1 has. Shader packs need Vulkan: choose it as Graphics API in Video Settings and start the game again. Minecraft 26.3 uses OpenGL by default.
+
 ## Next version | Minecraft 1.20.1, for Forge, Fabric and without a mod loader
 
 The first files for 1.20.1. This is what is new since its source code came out.
