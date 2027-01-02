@@ -3,6 +3,7 @@
 ## Next version | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - Antimatter Cinema and Antimatter Vivid: water seen from high above is calm, with a soft light of the sun on it. The waves lay in it as a pattern of crossing lines.
+- Antimatter Shaders speaks Spanish when Minecraft does, for Spain and for every country in Latin America.
 
 ## 0.5.2 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
