@@ -1162,11 +1162,15 @@ public final class Shaders {
         return m;
     }
 
-    static int maxGlsl() {
+    private static int maxGlsl;
+
+    /** The newest GLSL the driver takes, as 330. Asked once, on a thread with a context. */
+    public static int maxGlsl() {
+        if (maxGlsl != 0) return maxGlsl;
         String v = GL11C.glGetString(GL20C.GL_SHADING_LANGUAGE_VERSION);
         try {
             String[] p = v.trim().split("[ .]");
-            return Integer.parseInt(p[0]) * 100 + Integer.parseInt(p[1].substring(0, Math.min(2, p[1].length())));
+            return maxGlsl = Integer.parseInt(p[0]) * 100 + Integer.parseInt(p[1].substring(0, Math.min(2, p[1].length())));
         } catch (RuntimeException e) {
             return 330;
         }

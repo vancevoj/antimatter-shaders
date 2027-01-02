@@ -52,6 +52,67 @@ class BuiltInTest {
         }
     }
 
+    /** Clouds: the pack's own, the game's or none, in both packs and on every level. Another mod's clouds need the game's. */
+    @Test
+    void theCloudsAreAChoice() throws Exception {
+        for (String name : List.of("Antimatter Cinema", "Antimatter Vivid")) for (String level : List.of("low", "medium", "high")) {
+            PackInfo usual = info(name, "QUALITY=" + level);
+            assertEquals(name.endsWith("Cinema"), "off".equals(usual.clouds), name + " as it comes");
+            int without = passes(info(name, "QUALITY=" + level + "\nCLOUDS=off"));
+            for (String clouds : List.of("shader", "vanilla", "off")) {
+                PackInfo i = info(name, "QUALITY=" + level + "\nCLOUDS=" + clouds);
+                String all = sources(i), what = name + ", " + level + ", " + clouds;
+                assertEquals(clouds.equals("vanilla") ? null : "off", i.clouds, what);
+                assertEquals(clouds.equals("shader"), all.contains("#define OWN_CLOUDS"), what);
+                assertEquals(clouds.equals("shader"), all.contains("nativeNoise"), what + ": nothing is read that is not there");
+                assertEquals(clouds.equals("shader"), passes(i) > without, what);
+            }
+        }
+    }
+
+    @Test
+    void shadowsMayComeInSquares() throws Exception {
+        for (String name : List.of("Antimatter Cinema", "Antimatter Vivid")) {
+            assertFalse(sources(info(name, "")).contains("#define SHADOW_GRID"), name);
+            for (String n : List.of("8", "16", "32")) assertTrue(sources(info(name, "SHADOW_GRID=" + n)).contains("#define SHADOW_GRID " + n + "\n"), name + ", " + n);
+            assertFalse(sources(info(name, "SHADOW_GRID=7")).contains("#define SHADOW_GRID"), name + ": not one of the choices");
+        }
+    }
+
+    /** Every option has a name and a sentence in both languages. */
+    @Test
+    void theOptionsSpeakSpanish() throws Exception {
+        for (String name : List.of("Antimatter Cinema", "Antimatter Vivid")) try (PackSource src = BuiltIn.open(Path.of("nowhere"), name)) {
+            ShaderPack p = ShaderPack.load(src, MACROS, null);
+            for (String language : List.of("en_us", "es_es")) {
+                OptionMenu m = OptionMenu.load(p, language);
+                for (OptionMenu.Item i : m.main().items()) {
+                    assertNotEquals(i.name(), m.optionLabel(i.name()), name + ", " + language);
+                    assertFalse(m.optionComment(i.name()).isEmpty(), name + ", " + language + ", " + i.name());
+                }
+            }
+            assertEquals("Nubes", OptionMenu.load(p, "es_es").optionLabel("CLOUDS"));
+        }
+    }
+
+    private static PackInfo info(String name, String choices) throws Exception {
+        try (PackSource src = BuiltIn.open(Path.of("nowhere"), name)) {
+            ShaderPack p = ShaderPack.load(src, MACROS, choices);
+            return PackInfo.read(p, p.folderFor("minecraft:overworld"));
+        }
+    }
+
+    private static int passes(PackInfo i) {
+        return i.passes.values().stream().mapToInt(List::size).sum();
+    }
+
+    private static String sources(PackInfo i) {
+        StringBuilder b = new StringBuilder();
+        i.geometry.values().forEach(p -> b.append(p.sources.get(rip.antimatter.shaders.glsl.Stage.FRAGMENT)));
+        i.passes.values().forEach(l -> l.forEach(p -> b.append(p.sources.get(rip.antimatter.shaders.glsl.Stage.FRAGMENT))));
+        return b.toString();
+    }
+
     private static Map<String, Integer> groups(ShaderPack p, String kind) throws Exception {
         Map<String, Integer> out = new java.util.HashMap<>();
         for (IdMap.Entry e : IdMap.load(p, kind).entries) assertNull(out.put(e.path(), e.id()), e.path() + " is there twice");

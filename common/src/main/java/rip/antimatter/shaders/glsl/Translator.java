@@ -633,7 +633,7 @@ public final class Translator {
         if (hasMain) {
             wrapper(out, stage, used, converted, outLocations);
         }
-        return out.toString();
+        return Older.fit(out.toString(), t.maxGlsl);
     }
 
     private static String stageName(int stage) {

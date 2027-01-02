@@ -38,6 +38,7 @@ final class NativeGraph {
             omit.add("radiance");
             omit.add("shafts");
         }
+        if (!pack.clouds.equals("shader")) omit.addAll(List.of("cumulus", "gather", "cumulus_high", "gather_high", "veil"));
         if (local) {
             spec.defines.put("AM_LOCAL_LIGHTS", "1");
         }
@@ -136,7 +137,7 @@ final class NativeGraph {
         }
         if (outside) {
             geometry(program("gbuffers_skybasic", NativeStages.SKY, stages.sky(), 0), "gbuffers_skybasic");
-            if (spec.clouds != null) {
+            if (!pack.clouds.equals("vanilla")) {
                 info.clouds = "off";
                 pack.host.props.put("clouds", "off");
             } else if (NativeGraph.class.getResource("/rip/antimatter/shaders/vk/World.class") != null) {
@@ -144,7 +145,7 @@ final class NativeGraph {
                 if (mrt) puffs.blend = replace;
                 geometry(puffs, "gbuffers_clouds");
             } else if (mrt) {
-                PackInfo.Program puffs = program("gbuffers_clouds", NativeStages.PUFF_VERTEX, NativeStages.PUFF_PIXEL, color);
+                PackInfo.Program puffs = program("gbuffers_clouds", NativeStages.PUFF_VERTEX, spec.defines.containsKey("CINEMA") ? NativeStages.PUFF_PIXEL_THIN : NativeStages.PUFF_PIXEL, color);
                 puffs.blend = replace;
                 geometry(puffs, "gbuffers_clouds");
             }

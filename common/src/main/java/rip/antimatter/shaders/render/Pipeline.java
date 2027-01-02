@@ -3472,7 +3472,7 @@ public final class Pipeline {
 
     private static int source(int type, String src) {
         int s = GL20C.glCreateShader(type);
-        GL20C.glShaderSource(s, src);
+        GL20C.glShaderSource(s, rip.antimatter.shaders.glsl.Older.fit(src, rip.antimatter.shaders.Shaders.maxGlsl()));
         GL20C.glCompileShader(s);
         return s;
     }
