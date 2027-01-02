@@ -63,7 +63,7 @@ abstract class BufferSourceShadersMixin {
             return; // shaders off: nothing to tag or drop
         }
         int tag = ((TaggedBuilder) builder).antimatterShaders$tag();
-        boolean drop = Hand.pass != Hand.NONE && (Draw.kind(tag) == Draw.HAND_TRANSLUCENT) != (Hand.pass == Hand.TRANSLUCENT)
+        boolean drop = Hand.leavesOut(Draw.kind(tag))
                 || Draw.phase == Draw.SHADOW && !rip.antimatter.shaders.render.ShadowEntities.castsInShadow(type)
                 || Draw.on && rip.antimatter.shaders.render.ShadowEntities.blobShadow(type) && rip.antimatter.shaders.Shaders.frame() != null
                 && rip.antimatter.shaders.Shaders.frame().dropsBlobShadows();
