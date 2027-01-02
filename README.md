@@ -1,6 +1,6 @@
 # Antimatter Shaders 1.21.1
 
-Shader packs in OptiFine and Iris format on [Antimatter](https://github.com/vancevoj/antimatter), for Minecraft Java 1.21.1. Version 0.5.2. This branch holds all editions for 1.21.1: Fabric, NeoForge and the one without a mod loader. [`main`](https://github.com/vancevoj/antimatter-shaders) lists the other Minecraft versions and has the changelog. The source is ahead of that version: what is new stands under "Next version" in the [changelog](https://github.com/vancevoj/antimatter-shaders/blob/main/CHANGELOG.md).
+Shader packs in OptiFine and Iris format on [Antimatter](https://github.com/vancevoj/antimatter), for Minecraft Java 1.21.1. Version 0.5.3. This branch holds all editions for 1.21.1: Fabric, NeoForge and the one without a mod loader. [`main`](https://github.com/vancevoj/antimatter-shaders) lists the other Minecraft versions and has the changelog.
 
 ## Build
 
