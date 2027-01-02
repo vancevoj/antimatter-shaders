@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "id": "antimatter_shaders",
- "version": "0.5.2",
+ "version": "0.5.3",
  "name": "Antimatter Shaders",
  "description": "Client shader packs for Antimatter. Includes Cinema and Vivid.",
  "authors": [
@@ -21,7 +21,7 @@
   "fabricloader": ">=0.16.10",
   "minecraft": "1.20.1",
   "java": ">=17",
-  "antimatter": ">=0.6.4"
+  "antimatter": ">=0.6.5"
  },
  "breaks": {
   "iris": "*"

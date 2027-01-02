@@ -2,7 +2,7 @@
   "minecraft": "1.20.1",
   "loader": "forge",
   "java": 17,
-  "version": "0.5.2",
-  "jar": "antimatter-shaders-forge-1.20.1-0.5.2.jar",
+  "version": "0.5.3",
+  "jar": "antimatter-shaders-forge-1.20.1-0.5.3.jar",
   "rename": true
 }
