@@ -14,6 +14,8 @@ final class NativeReader {
     final Options options;
     final int level;
     final boolean lights;
+    /** shader, vanilla or off. */
+    final String clouds;
     private final Map<String, String> defaults;
     private volatile NativeGraph graph;
 
@@ -22,7 +24,6 @@ final class NativeReader {
         this.spec = spec;
         options = host.options;
         host.warnings.addAll(spec.warnings);
-        if (spec.noise) NoiseVolume.start();
         int selected = spec.defaultLevel < 0 ? spec.levels.size() / 2 : spec.defaultLevel;
         String preset = spec.levels.get(selected);
         options.all.put("QUALITY", new Options.Option("QUALITY", false, preset, spec.levels, "Select the rendering quality."));
@@ -32,6 +33,8 @@ final class NativeReader {
         if (!vivid) control("SOFTNESS", "Adjust shadow softness.", "0.4 0.54 0.68 0.82 0.96");
         control("HAZE", "Adjust haze in the distance.", "0.5 0.75 1.0 1.25 1.5");
         control("LAMP_STRENGTH", "Adjust colored light from nearby blocks.", "0.0 0.25 0.5 0.75 1.0");
+        control("CLOUDS", "Choose the clouds in the sky. Vanilla also leaves room for the clouds of other mods.", "shader vanilla off");
+        control("SHADOW_GRID", "Draw shadows in squares, this many along each edge of a block.", "off 8 16 32");
         // Keep old text settings and unsupported expressions out of native uniforms.
         options.load(choices);
         options.unknown.clear();
@@ -54,6 +57,12 @@ final class NativeReader {
         spec.defines.replace("HAZE", "nativeControls.w");
         // the uniform is declared with the placed lamps' code: a pack that has no colours for lamps, as all did before 0.4.9, gets the number itself
         spec.defines.replace("LAMP_STRENGTH", lights ? "nativeTint" : Float.toString(tint[0]));
+        // Packs without the choice, as older ones are, have clouds of their own when they bring a file for them.
+        clouds = spec.defines.remove("CLOUDS") != null ? options.value("CLOUDS") : spec.clouds != null ? "shader" : "vanilla";
+        if (clouds.equals("shader")) spec.defines.put("OWN_CLOUDS", "1");
+        else spec.noise = false;
+        if (spec.noise) NoiseVolume.start();
+        if (spec.defines.remove("SHADOW_GRID") != null && !options.value("SHADOW_GRID").equals("off")) spec.defines.put("SHADOW_GRID", options.value("SHADOW_GRID"));
         level = spec.levels.indexOf(options.value("QUALITY"));
         var props = host.props;
         props.put("screen", String.join(" ", options.all.keySet()));

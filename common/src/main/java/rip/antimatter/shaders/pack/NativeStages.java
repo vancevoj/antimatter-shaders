@@ -164,6 +164,9 @@ final class NativeStages {
             }
             """;
 
+    /** Under a sky that is darker than the game's fog, far clouds thin out instead of turning into fog. */
+    static final String PUFF_PIXEL_THIN = PUFF_PIXEL.replace("vec4(mix(c.rgb,fogColor,f),c.a)", "vec4(c.rgb,c.a*(1.0-f))");
+
     private static final String UNIFORMS = """
             uniform mat4 gbufferProjection, gbufferProjectionInverse;
             uniform mat4 gbufferModelView, gbufferModelViewInverse;
