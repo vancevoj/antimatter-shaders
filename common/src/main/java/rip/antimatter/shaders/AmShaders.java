@@ -28,6 +28,11 @@ public final class AmShaders {
     static final KeyMapping RELOAD = new KeyMapping("key.antimatter_shaders.reload", InputConstants.Type.KEYBOARD, InputConstants.KEY_R, CATEGORY);
 
     public AmShaders(IEventBus modBus) {
+        try {
+            rip.antimatter.early.Say.more(AmShaders.class, "/assets/antimatter_shaders/lang/");
+        } catch (LinkageError olderCore) {
+            // it speaks English only
+        }
         rip.antimatter.shaders.vk.Level.register();
         Shaders.loadConfig();
         ShaderBridge.registerScreen(PackScreen::new);

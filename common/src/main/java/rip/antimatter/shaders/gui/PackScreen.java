@@ -1,5 +1,6 @@
 package rip.antimatter.shaders.gui;
 
+import rip.antimatter.early.Say;
 import com.mojang.blaze3d.Blaze3D;
 import rip.antimatter.shaders.Log;
 import rip.antimatter.shaders.Progress;
@@ -143,7 +144,7 @@ public final class PackScreen extends Screen {
             int n = problems.size();
             errorsButton.setMessage(themed ? Component.translatable(n == 1 ? "antimatter_shaders.errors.see.one" : "antimatter_shaders.errors.see", n)
                     : Component.translatable(n == 1 ? "antimatter_shaders.errors.one" : "antimatter_shaders.errors.many", n).withStyle(ChatFormatting.RED));
-            errorsButton.setTooltip(Tooltip.create(Component.literal(problems.get(0).title())));
+            errorsButton.setTooltip(Tooltip.create(Component.literal(Say.t(problems.get(0).title()))));
         }
     }
 
@@ -316,7 +317,7 @@ public final class PackScreen extends Screen {
             String msg = !note.isEmpty() ? note : no != null ? no.getString() : build != null ? Status.of(build).getString() : Shaders.lastMessage();
             int color = !note.isEmpty() ? noteColor : no != null ? 0xFFFFDB8D : 0xFFA0A0A0;
             if (!msg.isEmpty()) {
-                Widgets.drawCentered(g, font, Component.literal(msg), 12, height - 72, width - 24, color);
+                Widgets.drawCentered(g, font, Component.literal(Say.t(msg)), 12, height - 72, width - 24, color);
             }
         }
     }

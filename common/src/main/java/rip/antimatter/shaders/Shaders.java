@@ -1,5 +1,6 @@
 package rip.antimatter.shaders;
 
+import rip.antimatter.early.Say;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.device.DeviceInfo;
 import rip.antimatter.shaders.gui.Notice;
@@ -417,7 +418,7 @@ public final class Shaders {
         lastMessage = msg;
         Log.info(msg);
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.sendOverlayMessage(Component.literal(msg).withStyle(color));
+        if (mc.player != null) mc.player.sendOverlayMessage(Component.literal(Say.t(msg)).withStyle(color));
     }
 
     // ------------------------------------------------------------------ options and problems (screens)
@@ -690,7 +691,7 @@ public final class Shaders {
             String why = t.getMessage() == null ? t.toString() : t.getMessage();
             if (problems.isEmpty()) problems.add(ProgramError.pack(packName, why));
             announced = problems.size();
-            say(packName + " failed: " + why, ChatFormatting.RED);
+            say(Say.t("{} failed: {}", packName, why), ChatFormatting.RED);
         }
         builds++;
         CrashGuard.built(active != null);
@@ -703,7 +704,7 @@ public final class Shaders {
             Log.warn(ProgramError.report(packName, problems.subList(announced, problems.size())));
             announced = problems.size();
             int n = problems.size();
-            say(packName + ": " + n + (n == 1 ? " program failed" : " programs failed") + ", " + AmShaders.SCREEN.getTranslatedKeyMessage().getString() + " shows where", ChatFormatting.YELLOW);
+            say(packName + ": " + Say.t(n == 1 ? "{} program failed, {} shows where" : "{} programs failed, {} shows where", n, AmShaders.SCREEN.getTranslatedKeyMessage().getString()), ChatFormatting.YELLOW);
         }
     }
 
@@ -804,7 +805,7 @@ public final class Shaders {
             String crashed = CrashGuard.takeMessage();
             if (crashed != null) {
                 lastMessage = crashed;
-                mc.player.sendSystemMessage(Component.literal(crashed).withStyle(ChatFormatting.YELLOW));
+                mc.player.sendSystemMessage(Component.literal(Say.t(crashed)).withStyle(ChatFormatting.YELLOW));
             }
         }
         if (!enabled() || mc.level == null || unavailable() != null || camera.isPanoramicMode) return;
