@@ -232,6 +232,12 @@ public final class Zeros {
             while (i < open - 1 && !at(i).equals(",")) i = at(i).equals("(") || at(i).equals("[") ? close(i) + 1 : i + 1;
         }
         for (int i = open + 1; i < shut; i++) {
+            if (at(i).equals("struct") && name(i + 1) && at(i + 2).equals("{")) { // declared inside the function: what it holds are no variables
+                int end = close(i + 2);
+                structure(at(i + 1), i + 3, end);
+                i = end;
+                continue;
+            }
             String before = at(i - 1);
             if (before.equals("{") || before.equals("}") || before.equals(";") || before.equals(":") || before.equals("(") && at(i - 2).equals("for")) declaration(i, false);
         }

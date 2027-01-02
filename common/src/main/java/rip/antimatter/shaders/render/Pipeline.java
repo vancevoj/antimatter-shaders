@@ -1659,6 +1659,7 @@ public final class Pipeline {
             case Roles.F_GLINT -> Roles.GLINT;
             case Roles.F_BEACON -> Roles.BEACON;
             case Roles.F_LIGHTNING -> Roles.LIGHTNING;
+            case Roles.F_LINES -> Roles.LINES;
             case Roles.F_CRUMBLING -> Roles.DAMAGED;
             case Roles.F_PARTICLE -> phase == Draw.WEATHER ? Roles.WEATHER
                     : phase == Draw.PARTICLES ? (Draw.particleTranslucent ? Roles.PARTICLES_TRANSLUCENT : Roles.PARTICLES) : -1;
@@ -1764,6 +1765,7 @@ public final class Pipeline {
         t.quads = compute == null || r.terrain() ? -1 : compute.quads;
         t.overlay = !r.terrain() && attrs.contains("UV1");
         t.modulate = !r.terrain();
+        t.lines = roleId == Roles.LINES;
         t.macros = pack.standard();
         t.maxGlsl = maxGlsl;
         Translator.Result res = Translations.translate(prog.vsh(), prog.gsh(), fragment, db, t);
@@ -1963,6 +1965,12 @@ public final class Pipeline {
                 for (int k = 0; k < 4; k++) {
                     v.add(1f);
                 }
+            }
+            case "ScreenSize" -> {
+                o.addProperty("type", "float");
+                o.addProperty("count", 2);
+                v.add(1f);
+                v.add(1f);
             }
             case "FogShape" -> {
                 o.addProperty("type", "int");
@@ -2471,7 +2479,9 @@ public final class Pipeline {
         }
         viewW = w;
         viewH = h;
-        scaled = w != fullW || h != fullH;
+        // At its full size too the world has pictures of its own when several frames are put together.
+        targets.apart = full != null && pack.nativeFormat() && !(dh != null ? !rip.antimatter.shaders.compat.DistantHorizons.own() : rip.antimatter.shaders.compat.DistantHorizons.active());
+        scaled = w != fullW || h != fullH || targets.apart;
         if (s != loggedScale) {
             // once per pipeline (pack load) and when the scale changes, not on every step of a window resize
             loggedScale = s;

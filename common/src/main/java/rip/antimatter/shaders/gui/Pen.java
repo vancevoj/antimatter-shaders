@@ -2,6 +2,7 @@ package rip.antimatter.shaders.gui;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import rip.antimatter.early.Glow;
+import rip.antimatter.early.Tint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -40,10 +41,10 @@ final class Pen implements Glow.Canvas {
     public void quad(float x0, float y0, float x1, float y1, int tl, int tr, int bl, int br) {
         var m = g.pose().last().pose();
         VertexConsumer v = g.bufferSource().getBuffer(RenderType.gui());
-        v.addVertex(m, x0, y0, 0).setColor(tl);
-        v.addVertex(m, x0, y1, 0).setColor(bl);
-        v.addVertex(m, x1, y1, 0).setColor(br);
-        v.addVertex(m, x1, y0, 0).setColor(tr);
+        v.addVertex(m, x0, y0, 0).setColor(Tint.light(tl));
+        v.addVertex(m, x0, y1, 0).setColor(Tint.light(bl));
+        v.addVertex(m, x1, y1, 0).setColor(Tint.light(br));
+        v.addVertex(m, x1, y0, 0).setColor(Tint.light(tr));
     }
 
     @Override
@@ -52,7 +53,7 @@ final class Pen implements Glow.Canvas {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         if (scale != 1) g.pose().scale(scale, scale, 1);
-        g.drawString(font, s, 0, 0, argb, false);
+        g.drawString(font, s, 0, 0, Tint.words(argb), false);
         g.pose().popPose();
     }
 

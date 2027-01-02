@@ -1,6 +1,6 @@
 # Antimatter Shaders 1.20.1
 
-Adds shader pack support to Antimatter on the Minecraft Java 1.20.1 client. Version 0.5.1. This branch includes the Fabric, Forge and standalone editions. [Other versions and changelog](https://github.com/vancevoj/antimatter-shaders).
+Adds shader pack support to Antimatter on the Minecraft Java 1.20.1 client. Version 0.5.2. This branch includes the Fabric, Forge and standalone editions. [Other versions and changelog](https://github.com/vancevoj/antimatter-shaders).
 
 ## Install
 

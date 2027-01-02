@@ -18,7 +18,7 @@ public final class Later {
     /** Everything but the first picture's, the likeliest first. Roles that end up with a program that is there already cost nothing. */
     static final int[] ROLES = {Roles.ENTITIES_TRANSLUCENT, Roles.HAND_LAYER, Roles.BLOCK_LAYER, Roles.PARTICLES_TRANSLUCENT, Roles.ENTITY_SHADOW, Roles.SHADOW_ENTITIES, Roles.SHADOW_BLOCK,
             Roles.HAND_WATER, Roles.HAND_WATER_LAYER, Roles.GLINT, Roles.DAMAGED, Roles.WEATHER, Roles.BLOCK_TRANSLUCENT, Roles.BLOCK_LAYER_TRANSLUCENT, Roles.ENTITIES_LAYER,
-            Roles.ENTITIES_LAYER_TRANSLUCENT, Roles.EYES, Roles.ENTITIES_GLOWING, Roles.SKY_COLOR, Roles.SKY_TEX_COLOR, Roles.BEACON, Roles.LIGHTNING, Roles.SHADOW_BLOCK_LAYER,
+            Roles.ENTITIES_LAYER_TRANSLUCENT, Roles.EYES, Roles.ENTITIES_GLOWING, Roles.SKY_COLOR, Roles.SKY_TEX_COLOR, Roles.BEACON, Roles.LINES, Roles.LIGHTNING, Roles.SHADOW_BLOCK_LAYER,
             Roles.SHADOW_ENTITIES_LAYER, Roles.END_PORTAL};
     /** Who can draw for whom: the same vertex format and nearly the same look. The buffers are compared for each pack. */
     private static final int[] RELATIVE = new int[Roles.COUNT];

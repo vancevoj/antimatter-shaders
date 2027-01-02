@@ -29,6 +29,7 @@ public final class Roles {
     public static final int ST_ENTITIES = 11;
     public static final int ST_BLOCK_ENTITIES = 12;
     public static final int ST_DESTROY = 13;
+    public static final int ST_OUTLINE = 14;
     public static final int ST_HAND_SOLID = 16;
     public static final int ST_TERRAIN_TRANSLUCENT = 17;
     public static final int ST_TRIPWIRE = 18;
@@ -80,7 +81,9 @@ public final class Roles {
     public static final int HAND_WATER_LAYER = 34;
     public static final int SHADOW_BLOCK_LAYER = 35;
     public static final int SHADOW_ENTITIES_LAYER = 36;
-    public static final int COUNT = 37;
+    /** The outline of the block one looks at, leads, fishing lines, the boxes of F3+B: every corner lies on its line and is moved aside on the screen. */
+    public static final int LINES = 37;
+    public static final int COUNT = 38;
 
     /** No alpha test in the program: the per-draw reference decides (see {@code PackInstance}). */
     static final float PER_DRAW = Float.NaN;
@@ -130,6 +133,7 @@ public final class Roles {
         r(HAND_LAYER, "hand_layer", "gbuffers_hand", block, false, PER_DRAW, ST_HAND_SOLID);
         r(HAND_WATER_LAYER, "hand_water_layer", "gbuffers_hand_water", block, false, PER_DRAW, ST_HAND_TRANSLUCENT);
         r(SHADOW_BLOCK_LAYER, "shadow_block_layer", "shadow_block", block, false, PER_DRAW, ST_BLOCK_ENTITIES);
+        r(LINES, "lines", "gbuffers_line", DefaultVertexFormat.POSITION_COLOR_NORMAL, false, PER_DRAW, ST_OUTLINE);
         r(SHADOW_ENTITIES_LAYER, "shadow_entities_layer", "shadow_entities", block, false, PER_DRAW, ST_ENTITIES);
     }
 
@@ -148,6 +152,7 @@ public final class Roles {
     public static final int F_POSITION_TEX = 11;
     public static final int F_POSITION_TEX_COLOR = 12;
     public static final int F_END_PORTAL = 13;
+    public static final int F_LINES = 14;
 
     /** A shadow pass role (Kind.SHADOW, drawn into the shadow framebuffers). */
     public static boolean shadow(int role) {

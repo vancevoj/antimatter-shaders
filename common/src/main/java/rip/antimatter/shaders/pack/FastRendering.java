@@ -18,6 +18,8 @@ public final class FastRendering {
     /** What was chosen when the pack was read, and whether Auto left it at its full size ({@link #keepsPixels}). */
     private static volatile int read = OFF;
     private static volatile boolean kept;
+    /** The pack was read with Anti-Aliasing on: one of ours puts its picture together from several frames at its full size too. */
+    private static volatile boolean smooth;
     /** Packs whose picture turned black with it ({@link BlackWatch}): they draw their full size until something else is chosen. */
     private static final Set<String> BLACK = ConcurrentHashMap.newKeySet();
     private static final String BLACK_KEY = "fastPacksBlack";
@@ -87,7 +89,8 @@ public final class FastRendering {
         pack = name;
         read = BLACK.contains(name) ? OFF : chosen();
         kept = false;
-        return read != OFF;
+        smooth = smoothing();
+        return read != OFF || smooth;
     }
 
     /** The picture of the pack being shown turns black again and again. Render thread. */
@@ -97,9 +100,19 @@ public final class FastRendering {
         again = true;
     }
 
+    /** Packs of others have a way of their own to smooth edges. Ours leave it to this one. */
+    private static boolean smoothing() {
+        return ShaderTrials.antiAlias() && !BLACK.contains(pack) && BuiltIn.ours(rip.antimatter.shaders.Shaders.packsDir(), pack);
+    }
+
+    /** The pack being read is to draw a smaller picture, and not only to smooth its full one. */
+    static boolean small() {
+        return read != OFF;
+    }
+
     /** The pack has to be read again for what was chosen; another size alone needs nothing. */
     public static boolean stale() {
-        return read == OFF != (chosen() == OFF) || kept && read != chosen();
+        return read == OFF != (chosen() == OFF) || kept && read != chosen() || smooth != smoothing();
     }
 
     private static int seen = -1, waits;
@@ -109,7 +122,7 @@ public final class FastRendering {
      * three times, and in the game it can be seen how far it is. True once, when the active pack has to be read again for what was chosen.
      */
     public static boolean turned(boolean choosing) {
-        int now = chosen();
+        int now = chosen() + (ShaderTrials.antiAlias() ? 1000 : 0);
         if (again) {
             again = false;
             return true;
@@ -140,6 +153,6 @@ public final class FastRendering {
     /** The part of the width and height the pack draws. {@code asked}: Render Scale of Video Settings, {@code lines}: height of the full size. */
     public static float size(ShaderPack p, float asked, int lines) {
         int c = chosen();
-        return !p.joins ? asked : c > AUTO ? c / 100f : asked < 1 ? asked : p.size > 0 ? p.size : SmallPicture.usual(lines);
+        return !p.joins ? asked : c == OFF ? asked : c > AUTO ? c / 100f : asked < 1 ? asked : p.size > 0 ? p.size : SmallPicture.usual(lines);
     }
 }

@@ -279,7 +279,10 @@ final class NativeStages {
             }
             layout(location=0) out vec4 am_color;
             #ifdef AM_WRITE_MATERIAL
-            layout(location=1) out vec2 am_material;
+            layout(location=1) out vec4 am_material;
+            #endif
+            #ifdef AM_COVER
+            layout(location=1) out vec4 am_cover;
             #endif
             // The colors of the texture as one screen pixel sees them. Read raw, a texel hardly wider than a pixel jumps to and fro with every
             // small movement, on leaves most of all. Where an edge between texels runs through the pixel, four places in it are looked at.
@@ -328,14 +331,18 @@ final class NativeStages {
                 if (am_color.a < alphaTestRef) discard;
             #endif
             #ifdef AM_WRITE_MATERIAL
-                am_material = s.id == 1 ? vec2(s.light.x,(1.0+s.light.y*254.0)/255.0) : vec2(0.0);
+                am_material = s.id == 1 ? vec4(s.light.x,(1.0+s.light.y*254.0)/255.0,0.0,0.0) : vec4(0.0);
+            #endif
+            #ifdef AM_COVER
+                am_cover = vec4(0.0,0.0,am_color.a,0.0);
             #endif
             }
             """;
 
     /** Living and other things: the pack's material with AM_FIGURE set. */
-    String figure() {
-        return lower(material(false).replaceFirst("#define AM_GBUFFERS 1", "#define AM_GBUFFERS 1\n#define AM_FIGURE 1\nuniform vec4 entityColor;")
+    /** {@code cover}: a block of glass or ice in the hand. It also says how much it hides, so the finish can put the water behind it and not over it. */
+    String figure(boolean cover) {
+        return lower(material(false).replaceFirst("#define AM_GBUFFERS 1", "#define AM_GBUFFERS 1\n#define AM_FIGURE 1\n" + (cover ? "#define AM_COVER 1\n" : "") + "uniform vec4 entityColor;")
                 .replace("s.lightmap = am_vLight;", "s.albedo.rgb = mix(s.albedo.rgb,entityColor.rgb,entityColor.a);\n    s.lightmap = am_vLight;"));
     }
 

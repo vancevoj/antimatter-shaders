@@ -221,9 +221,9 @@ public final class Shaders {
     /** The part of the width and height a pack draws. */
     public static float packSize(ShaderPack p) {
         float asked = renderScale();
-        // a picture of the full size has no step behind it here that could put it together
+        // packs of others have no step behind a picture of the full size here that could put it together; ours smooth their edges with it
         float size = FastRendering.size(p, asked, Minecraft.getInstance().getMainRenderTarget().height);
-        return p.joins ? Math.min(.9f, size) : size;
+        return p.joins && !p.nativeFormat() ? Math.min(.9f, size) : size;
     }
 
     /** The packs that come with the add-on, then those in shaderpacks/: zips and folders that hold a shaders folder. */

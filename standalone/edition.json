@@ -2,7 +2,7 @@
   "minecraft": "1.20.1",
   "loader": "none",
   "java": 17,
-  "version": "0.5.1",
-  "jar": "antimatter-shaders-1.20.1-0.5.1-standalone.jar",
+  "version": "0.5.2",
+  "jar": "antimatter-shaders-1.20.1-0.5.2-standalone.jar",
   "rename": false
 }

@@ -246,7 +246,7 @@ public final class Targets {
      * {@code w} x {@code h}. A smaller size also allocates {@link #worldDepth}.
      */
     public boolean ensure(int fullW, int fullH, int w, int h, int mainDepth) {
-        boolean sameScaling = (w != fullW || h != fullH) == (width != fullWidth || height != fullHeight);
+        boolean own = w != fullW || h != fullH || apart, sameScaling = own == scaled();
         if (w == width && h == height && sameScaling && allocated) {
             // No texture depends on the main size (the present texture is at the world size), so a window
             // change that rounds to the same world size only updates it and keeps color history.
@@ -264,6 +264,7 @@ public final class Targets {
             }
         } else {
             destroyTextures();
+            separate = apart;
             width = w;
             height = h;
             fullWidth = fullW;
@@ -290,9 +291,13 @@ public final class Targets {
         if (scaled()) worldDepth = depthTexture(width, height);
     }
 
-    /** The world renders below the main target's size. */
+    /** The world is to have pictures of its own at the main target's size too, and whether those that are there are of that kind. */
+    boolean apart;
+    private boolean separate;
+
+    /** The world does not render into the main target: below its size, or {@link #apart} from it. */
     boolean scaled() {
-        return width != fullWidth || height != fullHeight;
+        return width != fullWidth || height != fullHeight || separate;
     }
 
     /** The world depth carries stencil (the main target's format does). */
