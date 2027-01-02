@@ -100,19 +100,19 @@ vec3 lampColor(int id) {
 // Antimatter Cinema. The color of open shade and direct irradiance are independent.
 vec4 palette(int i, float day, float glow, float clear) {
     vec3 orbit = am_sunDir.xyz, zenith, horizon, indirect, direct;
-    zenith = mix(vec3(0.028,0.052,0.132), vec3(0.120,0.360,0.745), day);
-    horizon = mix(vec3(0.120,0.191,0.322), vec3(0.690,0.835,0.950), day);
-    horizon = mix(horizon, vec3(1.22,0.500,0.250), glow * 0.84);
-    zenith = mix(zenith, vec3(0.150,0.125,0.345), glow * 0.70);
+    zenith = mix(vec3(0.028,0.052,0.132), vec3(0.172,0.312,0.486), day);
+    horizon = mix(vec3(0.120,0.191,0.322), vec3(0.600,0.680,0.730), day);
+    horizon = mix(horizon, vec3(0.960,0.480,0.285), glow * 0.84);
+    zenith = mix(zenith, vec3(0.132,0.140,0.262), glow * 0.70);
     // Under a storm the air is as dark as its clouds. Brighter, everything in the rain would fade to white.
     vec3 gray = mix(vec3(0.050,0.064,0.090), vec3(0.235,0.272,0.318), day);
     horizon = mix(gray * 1.14, horizon, clear);
     zenith = mix(gray * 0.72, zenith, clear);
-    indirect = mix(vec3(0.052,0.082,0.178), vec3(0.150,0.216,0.345), day);
-    indirect = mix(indirect, vec3(0.128,0.112,0.225), glow * 0.80);
+    indirect = mix(vec3(0.056,0.080,0.142), vec3(0.132,0.162,0.208), day);
+    indirect = mix(indirect, vec3(0.098,0.094,0.142), glow * 0.80);
     indirect *= 0.85 + 0.15 * clear;
-    vec3 sunlight = mix(vec3(2.02,1.69,1.20), vec3(3.05,0.930,0.255), glow);
-    direct = mix(vec3(0.128,0.210,0.405), sunlight, step(0.0, orbit.y));
+    vec3 sunlight = mix(vec3(1.88,1.68,1.38), vec3(2.50,1.04,0.430), glow);
+    direct = mix(vec3(0.118,0.172,0.285), sunlight, step(0.0, orbit.y));
     direct *= clear * clear * smoothstep(0.0, 0.16, abs(orbit.y));
     return vec4(i==0 ? zenith : i==1 ? horizon : i==2 ? direct : indirect,1.0);
 }

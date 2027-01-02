@@ -52,7 +52,7 @@ uniform ivec2 eyeBrightnessSmooth;
 #define am_lampTint(pos,normal,warm) (warm)
 uniform sampler3D nativeNoise;
 #define am_noise(p) textureLod(nativeNoise,p,0.0)
-#define am_target vec4(max(vec2(1.0),floor(vec2(viewWidth,viewHeight)*0.1875+0.5)),1.0/max(vec2(1.0),floor(vec2(viewWidth,viewHeight)*0.1875+0.5)))
+#define am_target vec4(max(vec2(1.0),floor(vec2(viewWidth,viewHeight)*0.25+0.5)),1.0/max(vec2(1.0),floor(vec2(viewWidth,viewHeight)*0.25+0.5)))
 #define am_reset 0.0
 uniform sampler2D depthtex0;
 #define AM_FRAME 1
@@ -114,7 +114,6 @@ vec3 lampColor(int id) {
     return vec3(1.00,0.49,0.15);
 }
 
-
 vec3 skyTop() { return am_frame(ivec2(0,63)).rgb; }
 vec3 skyLine() { return am_frame(ivec2(1,63)).rgb; }
 vec3 sunTint() { return am_frame(ivec2(2,63)).rgb; }
@@ -156,12 +155,18 @@ vec3 weatherMap(vec2 p) {
     return vec3(min(firm,1.0),tall,(0.11+0.20*am_weather.x)*mix(n.a,n.b,0.5*am_weather.x));
 }
 
+// From where to where a ray is in the layer of the clouds, in blocks. Nothing of it: the first is not smaller than the second.
+const float FARTHEST = 7600.0;
+vec2 cloudSpan(vec3 dir) {
+    float up = abs(dir.y) > 0.0005 ? dir.y : (dir.y >= 0.0 ? 0.0005 : -0.0005);
+    vec2 limits = (vec2(BASE,TOP)-am_camera.y)/up;
+    return vec2(max(0.0,min(limits.x,limits.y)),min(FARTHEST,max(limits.x,limits.y)));
+}
+
 
 // Clouds as banks of water droplets. A map of the weather says where a tower stands and how tall it grows, a volume
 // of noise gives it its lumps, and the light is worked out from the droplets the sun's rays have passed.
-// Low has no passes of its own for the clouds and draws them with the sky, so they get by with fewer looks at the volume.
-const bool PLAIN = am_state.x == 0;
-const int TAPS = PLAIN ? 1 : 4;
+const int TAPS = 4;
 
 float remap(float x, float a, float b) { return sat((x-a)/(b-a)); }
 
@@ -191,37 +196,35 @@ float froth(vec3 p, float d, float keen) {
 float lobe(float mu, float g) { float k = 1.0+g*g-2.0*g*mu; return (1.0-g*g)/(k*sqrt(k)); }
 
 // What stands in one direction. x: light of the sun, y: light of the sky, z: how much it covers, w: how far away it is.
-// The colors come later (cloudColor), so that these four numbers can be kept from frame to frame.
-vec4 cloudMarch(vec3 dir, int steps, float shift, float reach) {
+// The colors come later (cloudColor), so that these four numbers can be kept from frame to frame. The distance is counted in thousands of blocks and times z,
+// so all four fade together and may be mixed.
+vec4 cloudMarch(vec3 dir, int steps, float shift) {
     float y = am_camera.y;
-    float up = abs(dir.y) > 0.0005 ? dir.y : (dir.y >= 0.0 ? 0.0005 : -0.0005);
-    vec2 limits = (vec2(BASE,TOP)-y)/up;
-    float start = max(0.0,min(limits.x,limits.y));
-    float end = min(min(7600.0,reach),max(limits.x,limits.y));
-    if (start >= end) return vec4(0.0,0.0,0.0,7600.0);
+    vec2 span = cloudSpan(dir);
+    float start = span.x, end = span.y;
+    if (start >= end) return vec4(0.0);
     vec3 sun = lightDir();
     float mu = dot(dir,sun);
     float phase = mix(min(lobe(mu,0.76)*0.42,3.2)+lobe(mu,0.25)*0.72,lobe(mu,-0.22),0.30);
     float soft = 0.55*lobe(mu,0.35)+0.45;
     vec3 origin = vec3(AM_CLOUD_ORIGIN+wind(),y).xzy;
     float wide = clamp((end-start)/float(steps),11.0,24.0+start*0.013);
-    float near = PLAIN ? 26.0 : 11.0;
-    float last = min(wide,near+start*0.06), t = start+last*shift;
+    float last = min(wide,11.0+start*0.06), t = start+last*shift;
     float through = 1.0, where = 0.0, weight = 0.0, sunny = 0.0, open = 0.0;
     bool within = false;
-    for (int i=0; i<steps*2; ++i) {
+    for (int i=0; i<96; ++i) {
         if (t >= end || through < 0.03) break;
         vec3 p = origin+dir*t;
         float h = (p.y-BASE)*(1.0/TALL);
         vec3 w = weatherMap(p.xz);
         float d = body(p,h,w);
-        float fine = (PLAIN ? 24.0 : 8.0)+t*0.0065;
-        if (d <= 0.0) { within = false; last = max(min(max(wide,t*0.017),near+t*0.06),-85.0*w.x); t += last; continue; }
+        float fine = min(2.5+t*0.04,8.0+t*0.0065);
+        if (d <= 0.0) { within = false; last = max(min(max(wide,t*0.017),11.0+t*0.06),-85.0*w.x); t += last; continue; }
         if (!within) {
             // Find the edge more closely between the last two steps, so that neighbours enter at the same place.
             within = true;
-            float before = t-min(last,max(wide,t*0.017));
-            for (int k=0; k<(PLAIN ? 0 : 3); ++k) {
+            float before = max(start,t-min(last,max(wide,t*0.017)));
+            for (int k=0; k<3; ++k) {
                 float middle = 0.5*(before+t);
                 vec3 q = origin+dir*middle;
                 if (body(q,(q.y-BASE)*(1.0/TALL),weatherMap(q.xz)) > 0.0) t = middle; else before = middle;
@@ -230,17 +233,17 @@ vec4 cloudMarch(vec3 dir, int steps, float shift, float reach) {
             continue;
         }
         d = billows(p,d);
-        float keen = PLAIN ? 0.0 : 1.0-smoothstep(700.0,2100.0,t);
+        float keen = 1.0-smoothstep(900.0,2800.0,t);
         if (d > 0.0 && d < 0.6 && keen > 0.0) d = froth(p,d,keen);
         if (d > 0.0) {
             // What the sun's ray has passed on its way here, in growing steps.
-            float passed = 0.0, far = PLAIN ? 34.0 : 8.0;
+            float passed = 0.0, far = 8.0;
             for (int k=0; k<TAPS; ++k) {
                 vec3 q = p+sun*far;
                 float hq = (q.y-BASE)*(1.0/TALL);
                 if (hq <= 0.0 || hq >= 1.0) break;
                 float e = body(q,hq,k < 1 ? w : weatherMap(q.xz));
-                if (!PLAIN && k < 2 && e > 0.0) e = billows(q,e);
+                if (k < 2 && e > 0.0) e = billows(q,e);
                 passed += e*far;
                 far *= 2.2;
             }
@@ -258,21 +261,35 @@ vec4 cloudMarch(vec3 dir, int steps, float shift, float reach) {
         }
         t += fine;
     }
-    if (weight <= 0.0) return vec4(0.0,0.0,0.0,7600.0);
+    if (weight <= 0.0) return vec4(0.0);
     float opacity = min((1.0-through)*(1.0/0.97),1.0), fade = 1.0-smoothstep(4200.0,7400.0,start);
-    return vec4(vec2(sunny,open)*(fade/0.97),opacity*fade,where/weight);
+    opacity *= fade;
+    return vec4(vec2(sunny,open)*(fade/0.97),opacity,opacity*(where/weight)*0.001);
+}
+
+// How much of it stands in front of something that is so far away. Light gets into a cloud by some ten blocks, and a mountain disappears in it just as softly.
+// Inside of one the fog begins right at the eye.
+float cloudBefore(vec4 c, float away) {
+    float middle = c.w/max(c.z,1e-4)*1000.0;
+    float y = am_camera.y, h = (y-BASE)*(1.0/TALL), fog = 0.0;
+    if (h > 0.0 && h < 1.0) fog = sat(2.0*body(vec3(AM_CLOUD_ORIGIN+wind(),y).xzy,h,weatherMap(AM_CLOUD_ORIGIN+wind())));
+    float soft = mix(min(62.0+middle*0.045,middle),middle,fog);
+    // Only the distance to the middle of a cloud is known. So it holds back: at a wall in its middle little of it is seen, and all of it only in front of what lies well behind it.
+    // Else pieces of it would stick to every cliff it touches.
+    float shown = smoothstep(-0.55,1.60,(away-middle)/max(soft,1.0));
+    return mix(shown,1.0-exp(-max(away-(middle-soft),0.0)/max(soft,1.0)*1.35),fog);
 }
 
 // The colors: premultiplied by how much is covered.
 vec4 cloudColor(vec3 dir, vec4 c) {
     if (c.z <= 0.002) return vec4(0.0);
     float glow = goldenHour(), clear = clearSky();
-    vec3 sunlit = mix(vec3(0.42,0.53,0.80),mix(vec3(2.80,2.62,2.36),vec3(3.45,1.32,0.48),glow),step(0.0,am_sunDir.y))
+    vec3 sunlit = mix(vec3(0.42,0.53,0.80),mix(vec3(2.56,2.46,2.30),vec3(3.00,1.36,0.62),glow),step(0.0,am_sunDir.y))
                 * (smoothstep(0.0,0.10,abs(am_sunDir.y))*(0.10+0.90*clear*clear));
     vec3 above = (skyTop()*0.50+skyLine()*0.36)*(1.0+1.25*am_weather.x);
     vec3 color = sunlit*(c.x*0.325)+above*c.y;
     // The air between takes the color of the horizon.
-    float haze = 1.0-exp(-max(c.w-200.0,0.0)*(1.0/3300.0)*HAZE);
+    float haze = 1.0-exp(-max(c.w/c.z*1000.0-200.0,0.0)*(1.0/3300.0)*HAZE);
     return vec4(mix(color,air(dir)*c.z,haze),c.z);
 }
 
@@ -298,47 +315,42 @@ float cirrus(vec3 dir) {
 }
 vec3 cirrusColor(vec3 dir) {
     float mu = dot(dir,lightDir());
-    vec3 sunlit = mix(vec3(0.42,0.53,0.80),mix(vec3(2.60,2.50,2.32),vec3(3.10,1.36,0.62),goldenHour()),step(0.0,am_sunDir.y))
+    vec3 sunlit = mix(vec3(0.42,0.53,0.80),mix(vec3(2.10,2.06,1.98),vec3(2.70,1.34,0.72),goldenHour()),step(0.0,am_sunDir.y))
                 * smoothstep(0.0,0.10,abs(am_sunDir.y));
     return sunlit*(0.20+0.07*min(lobe(mu,0.55),3.0))+skyTop()*0.30+skyLine()*0.26;
 }
 
-// The full picture of the clouds is as large as the world's on High and three quarters of it on Medium. Sixteen frames fill it.
-vec2 cloudGrid() { return max(vec2(1.0),floor(am_screen.xy*(AM_LEVEL >= 2 ? 1.0 : 0.75)+0.5)); }
+// The clouds have a picture of their own, three quarters as wide as the world's on High and half as wide below. Four frames fill it.
+vec2 cloudGrid() { return max(vec2(1.0),floor(am_screen.xy*(AM_LEVEL >= 2 ? 0.75 : 0.5)+0.5)); }
 int frame() { return am_frameIndex; }
-// Far apart from one frame to the next.
-ivec2 turn() {
-    int i = frame()&15;
-    ivec2 a = ivec2(i&1,((i>>1)^i)&1), b = ivec2((i>>2)&1,((i>>3)^(i>>2))&1);
-    return a.yx*2+b.yx;
-}
+// Across from the one before in every frame.
+ivec2 turn() { int i = frame()&3; return ivec2((i+1)>>1&1,i&1); }
 vec3 skyRay(vec2 uv) { return unit(mat3(am_viewInv)*(am_projInv*vec4(uv*2.0-1.0,1.0,1.0)).xyz); }
 
-// One of sixteen texels of the full picture in every frame. The next pass puts them together.
+// One of four texels of the clouds in every frame. The next pass puts them together. Land plays no part in it: how much of a cloud stands in front of
+// a mountain is decided for every pixel of the screen at the end, so what is behind the mountain is known when it comes into view.
 vec4 am_run_0() {
+    if (!openWorld()) return vec4(0.0); // no clouds in the Nether and in the End
     ivec2 texel = ivec2(gl_FragCoord.xy);
-    vec2 full = cloudGrid(), uv = (vec2(texel*4+turn())+0.5)/full;
-    // Nothing to do where only land lies in front, unless it reaches up to the clouds.
-    float z = 0.0;
-    vec2 to = am_screen.xy/full;
-    for (int i=0; i<25 && z<1.0; ++i) {
-        vec2 at = (vec2(texel*4)+vec2(i%5,i/5)*1.5-0.5)*to;
-        z = max(z,texelFetch(depthtex0, ivec2(clamp(at,vec2(0.0),am_screen.xy-1.0)), 0).rrrr.r);
-    }
+    vec2 uv = (vec2(texel*2+turn())+0.5)/cloudGrid();
     vec3 ray = skyRay(uv);
-    float reach = 1e6;
+    vec2 span = cloudSpan(ray);
+    if (span.x >= span.y) return vec4(0.0);
+    // Nothing to do where land covers the whole neighborhood and lies nearer than the clouds begin.
+    float z = 0.0;
+    for (int i=0; i<9 && z<1.0; ++i) {
+        vec2 at = uv+vec2(i%3-1,i/3-1)*vec2(0.045,0.08);
+        z = max(z,texelFetch(depthtex0, ivec2(clamp(at,vec2(0.0),vec2(0.9999))*am_screen.xy), 0).rrrr.r);
+    }
     if (z < 1.0) {
         vec4 far = am_projInv*vec4(vec3(uv,z)*2.0-1.0,1.0);
-        reach = length(far.xyz/max(far.w,1e-7));
-        if (max(am_camera.y,am_camera.y+ray.y*reach) < BASE) return vec4(0.0);
+        if (length(far.xyz/max(far.w,1e-7)) < span.x) return vec4(0.0,0.0,0.0,-1.0);
     }
     // Every texel starts its steps at another place, and at another one the next time around.
-    float shift = fract(dot(vec2(texel),vec2(0.7548777,0.5698403))+float((frame()/16)%64)*0.6180340);
-    vec4 cloud = cloudMarch(ray,AM_LEVEL >= 2 ? 40 : 30,shift,reach);
-    // No cloud: how far the eye could see here. What lies behind nearer land is not known.
-    if (cloud.z <= 0.0) cloud.w = clamp(reach,1.0,7600.0);
-    return cloud;
+    float shift = fract(dot(vec2(texel),vec2(0.7548777,0.5698403))+float((frame()/4)%64)*0.6180340);
+    return cloudMarch(ray,AM_LEVEL >= 2 ? 40 : 30,shift);
 }
+
 layout(location = 0) out vec4 am_out;
 void main() {
     am_uv = gl_FragCoord.xy * am_target.zw;

@@ -38,7 +38,8 @@ uniform ivec2 eyeBrightnessSmooth;
 #define am_cameraDelta vec4(0.0,0.0,0.0,max(far,float(dhRenderDistance)))
 #define am_eye vec4(vec2(eyeBrightnessSmooth.yx) / 240.0,nightVision,blindness)
 #define am_state ivec4(1,0,2, (4))
-#define am_shadowInfo vec4(0.0,1.0/1.0,0,0.0)
+uniform vec4 am_shadowInfo;
+uniform sampler2DShadow nativeShadows;
 #define am_lampTint(pos,normal,warm) (warm)
 #define AM_FRAME 1
 uniform sampler2D colortex6;
@@ -91,6 +92,7 @@ struct AmSurface {
     int role;
     float emission;
     vec4 vary;
+    float grain;
     vec2 uv;
     int id, blockId;
     float vertexEmission;
@@ -124,9 +126,22 @@ vec4 am_texel(vec2 uv) {
     t = textureLod(gtexture,clamp(p-b,low,high)/size,level); sum += vec4(t.rgb*t.a,t.a);
     return sum.a > 0.01 ? vec4(sum.rgb/sum.a,mid.a) : mid;
 }
-float am_shadow(vec3 pos, vec3 normal, float spread) { return 1.0; }
+float am_shadow(vec3 pos, vec3 normal, float spread) {
+    float stepSize = am_shadowInfo.y;
+    vec3 location = pos + normal * max(.035, am_shadowInfo.z * stepSize);
+    vec3 q = (am_shadowMatrix * vec4(location, 1.)).xyz * .5 + .5;
+    if (any(lessThan(q, vec3(.002))) || any(greaterThan(q, vec3(.998)))) return 1.;
+    q.z -= .00018;
+    vec2 sampleStep = max(.5, spread * .44) * stepSize * vec2(1., -1.);
+    return .25 * (texture(nativeShadows, q + vec3(sampleStep.xx, 0.)) +
+            texture(nativeShadows, q + vec3(sampleStep.xy, 0.)) +
+            texture(nativeShadows, q + vec3(sampleStep.yx, 0.)) +
+            texture(nativeShadows, q + vec3(sampleStep.yy, 0.)));
+}
 vec3 am_sunGlass(vec3 pos) { return vec3(1.0); }
 
+uniform sampler3D nativeNoise;
+#define am_noise(p) textureLod(nativeNoise,p,0.0)
 #line 1
 float sat(float x) { return clamp(x, 0.0, 1.0); }
 float sq(float x) { return x*x; }
@@ -174,18 +189,49 @@ vec3 air(vec3 dir) {
     return c;
 }
 
-#ifdef CINEMA
-// Vivid keeps the clouds of the game, so there is no weather map to read.
+#ifdef OWN_CLOUDS
+#ifndef AM_CLOUD_ORIGIN
+#define AM_CLOUD_ORIGIN am_camera.xz
+#endif
+
+// Where clouds stand, for the clouds and for the shadows they throw on the land.
+// The world repeats every 8192 blocks for the eye's place, so every pattern takes a whole number of turns in it.
+const float TURN = 1.0/8192.0;
+const float BASE = 192.0, TOP = 520.0, TALL = TOP-BASE;
+
+// One turn of the clock's hour carries the sky once around: 2.3 blocks a second, without a jump.
+vec2 wind() { return vec2(am_time.x*(8192.0/3600.0),0.0); }
+
+// x: how firmly a cloud stands here (below 0: how clear the sky is), y: how tall it grows, z: where its base lies
+vec3 weatherMap(vec2 p) {
+    vec4 n = am_noise(vec3(p*(3.0*TURN),0.13));
+    float firm = (n.r*0.70+n.g*0.30-mix(0.480,0.13,am_weather.x))*5.24;
+    float tall = mix(0.18+0.82*sat(firm)*sat((n.b*0.6+n.a*0.4-0.20)*2.174),0.55,am_weather.x);
+    return vec3(min(firm,1.0),tall,(0.11+0.20*am_weather.x)*mix(n.a,n.b,0.5*am_weather.x));
+}
 
 // The clouds throw their shadows on the land, and those wander with them.
 float underClouds(vec3 pos) {
     vec3 l = lightDir();
     if (am_state.x == 0 || l.y < 0.10) return 1.0;
-    vec2 p = AM_CLOUD_ORIGIN+wind()+pos.xz+l.xz*((BASE+24.0-am_camera.y-pos.y)/l.y);
+    float y = am_camera.y+pos.y;
+    vec2 p = AM_CLOUD_ORIGIN+wind()+pos.xz+l.xz*(max(BASE+24.0-y,0.0)/l.y);
     float firm = weatherMap(p).x;
-    return 1.0-0.72*smoothstep(0.02,0.62,firm)*smoothstep(0.10,0.34,l.y)*step(am_camera.y+pos.y,BASE);
+    // A mountain that reaches into the clouds has less and less of them above it.
+    return 1.0-0.72*smoothstep(0.02,0.62,firm)*smoothstep(0.10,0.34,l.y)*(1.0-smoothstep(BASE-10.0,BASE+90.0,y));
 }
 #endif
+
+// Shade in squares: every place on a face looks at the sun from the middle of its square, and a block has SHADOW_GRID of them along each edge.
+// What moves keeps smooth shade, the squares would crawl over it.
+vec3 onGrid(vec3 pos, vec3 normal) {
+#if defined(SHADOW_GRID) && !defined(AM_FIGURE)
+    vec3 w = (pos+am_camera.xyz)*float(SHADOW_GRID), d = (floor(w)+0.5-w)/float(SHADOW_GRID);
+    return pos+d-normal*dot(d,normal);
+#else
+    return pos;
+#endif
+}
 
 // Only a real geometric surface is a shadow receiver. The native map
 // follows world positions, including the player's current pose.
@@ -271,12 +317,13 @@ vec3 illuminated(AmSurface s, vec3 albedo, int id) {
         if (sky > 0.15 && incidence > 0.0 && clearSky() > 0.02) {
             vec3 n = nl < 0.0 ? -s.normal : s.normal;
             float lit = 1.0;
-#ifdef CINEMA
+#ifdef OWN_CLOUDS
             lit = underClouds(s.pos);
 #endif
-            lit *= sunVisibility(s.pos,n,s.dist,sky,id==2)*smoothstep(0.15,0.87,sky);
+            vec3 place = onGrid(s.pos,s.normal);
+            lit *= sunVisibility(place,n,s.dist,sky,id==2)*smoothstep(0.15,0.87,sky);
             vec3 sun = sunTint();
-            if (s.dist < am_shadowInfo.z && lit > 0.02) sun *= am_sunGlass(s.pos+n*0.03);
+            if (s.dist < am_shadowInfo.z && lit > 0.02) sun *= am_sunGlass(place+n*0.03);
             energy += sun * (incidence*lit);
             if (leaf) {
                 float through = sat(1.42 - 1.42*am_luma(albedo)) * (id==2 ? 1.0 : 0.43) * (1.0-body);
@@ -326,13 +373,51 @@ vec3 develop(vec3 c, float edge) {
 
 #if AM_ROLE == AM_TRANSLUCENT
 
+// How much of the waves is finer than a pixel here. The glint is as much wider and weaker for it, so nothing of it flickers.
+float unseen = 0.0;
+// Seen from high above: 1, close by or flat over the sea: 0.
+float above = 0.0;
+
+// One wave: how steep it is here. n: how often it fits into 256 blocks each way, so the pattern has no seam and stays exact far from the middle of the world.
+// The longer a wave, the faster it runs, as on real water. Crests are sharper than the hollows between them.
+vec2 wave(vec2 p, vec2 n, float steep, float bend, float foot) {
+    float k = length(n)*(6.2831853/256.0);
+    // The clock begins again after an hour, and no wave may jump then.
+    float pace = floor(sqrt(6.97*k)*572.957795+0.5)*(1.0/572.957795);
+    float phase = dot(n,p)*(6.2831853/256.0)-am_time.x*pace+bend;
+    float keep = 1.0-smoothstep(0.5,2.2,foot*k);
+    unseen += steep*steep*(1.0-keep*keep)*0.12;
+    return normalize(n)*(steep*keep*cos(phase)*exp(sin(phase)-0.6));
+}
 
 vec2 ripples(vec3 pos, float d) {
-    if (d > 100.0) return vec2(0.0);
-    vec2 plane = (pos.xz + am_camera.xz) * (62.0/1024.0);
-    vec2 a = field(plane*vec2(50.0,25.0) + vec2(0.31,0.21)*am_time.x).rg;
-    vec2 b = field(plane.yx*16.0 - vec2(0.177,0.282)*am_time.x).gb;
-    return (a+b-1.0)*(0.090+0.085*am_weather.x)*(1.0-smoothstep(18.0,100.0,d));
+    vec2 p = fract((pos.xz+am_camera.xz)*(1.0/256.0))*256.0, plane = (pos.xz+am_camera.xz)*(62.0/1024.0);
+    // So many blocks lie in a pixel, lengthwise.
+    float foot = d*0.0016/max(abs(pos.y)/max(d,0.01),0.04), t = am_time.x*(62.0/3600.0);
+    // Small ripples in two layers that run through each other, somewhat less than a block in a second. Round between the texels, so the light on them has no corners.
+    vec2 a = roundField(plane*vec2(50.0,25.0)+vec2(138.0,-87.0)*t).rg;
+    vec2 b = roundField(plane.yx*16.0-vec2(54.0,78.0)*t).gb;
+    vec2 e = roundField(plane.yx*vec2(8.7,6.1)+vec2(-46.0,33.0)*t).rg;
+    vec4 slow = roundField(plane*1.3+vec2(3.0,-2.0)*t);
+    // Close by the finest ones, a hand wide: they break the light of the sun into many small ones. Farther away nobody sees those: there the same look-up gives patches of a few blocks, bent so that they lie in no rows.
+    bool high = d > 25.0;
+    vec2 f = roundField(vec2(plane.x+plane.y,plane.y-plane.x)*(high ? vec2(4.7,3.5) : vec2(71.0,58.0))+(high ? slow.rg*1.4+vec2(-33.0,38.0)*t : vec2(-131.0,152.0)*t)).gb-0.5;
+    float fine = 1.0-smoothstep(5.0,25.0,d);
+    float near = 1.0-smoothstep(20.0,100.0,d), bend = slow.r*6.0, turn = slow.g*6.0;
+#ifdef CINEMA
+    // Gusts roughen some places more than others, and a swell goes below it all.
+    float wind = 1.0+0.9*am_weather.x;
+    vec2 chop = ((a-0.5)*(0.050+0.085*slow.b)+(b-0.5)*(0.066+0.110*slow.b)+(e-0.5)*0.080)*wind*near+f*(0.150*fine*(0.6+0.8*slow.b));
+    vec2 swell = wave(p,vec2(11.0,7.0),0.026,bend*0.5,foot)+wave(p,vec2(-9.0,21.0),0.026,turn*0.6,foot)+wave(p,vec2(33.0,-16.0),0.026,bend,foot)+wave(p,vec2(41.0,49.0),0.024,turn,foot);
+#else
+    float wind = 1.0+0.7*am_weather.x;
+    vec2 chop = ((a-0.5)*0.074+(b-0.5)*0.098+(e-0.5)*0.060)*wind*near+f*(0.125*fine);
+    vec2 swell = wave(p,vec2(11.0,7.0),0.017,bend*0.5,foot)+wave(p,vec2(-9.0,21.0),0.018,turn*0.6,foot)+wave(p,vec2(33.0,-16.0),0.019,bend,foot)+wave(p,vec2(41.0,49.0),0.018,turn,foot);
+#endif
+    // From high above the long waves would lie in the light of the sun as a pattern of crossing lines. They fade out, what they do to the light stays, and wide uneven patches take their place.
+    above = smoothstep(22.0,85.0,d)*smoothstep(0.10,0.38,abs(pos.y)/max(d,0.01));
+    unseen += 0.0035*(1.0-near)+0.0016*(1.0-fine)+0.0190*above;
+    return chop+swell*wind*(1.0-above)+((slow.ba-0.5)*0.030+f*0.026+(e-0.5)*0.010)*above;
 }
 
 vec3 aquatic(float column) {
@@ -340,15 +425,20 @@ vec3 aquatic(float column) {
 #ifdef CINEMA
     return mix(vec3(0.040,0.205,0.222),vec3(0.010,0.064,0.104),depth)*(1.0-0.42*am_weather.x);
 #else
-    return mix(vec3(0.093,0.666,0.804),vec3(0.035,0.259,0.514),depth);
+    return mix(vec3(0.079,0.566,0.683),vec3(0.030,0.220,0.437),depth);
 #endif
 }
 
+// The sun on rough water: a soft patch of light with a bright heart. x: how far the mirrored ray misses it.
 vec3 waterGlint(vec3 reflected) {
-    float g = sat(dot(reflected,lightDir()));
-    float spark = pow4(pow4(pow4(pow4(g))));
-    return mix(vec3(0.34,0.58,0.96),vec3(1.0,0.80,0.47),dayLight())
-           * spark*(0.34 + 1.65*spark)*clearSky();
+    float x = max(1.0-dot(reflected,lightDir()),0.0);
+    float narrow = 0.0020+unseen*0.5, wide = 0.024+unseen;
+    float spark = sq(narrow/(narrow+x))*sqrt(0.0020/narrow)*(1.0-0.35*above), around = sq(wide/(wide+x));
+#ifdef CINEMA
+    return mix(vec3(0.30,0.42,0.62),vec3(1.0,0.88,0.66),dayLight())*(1.70*spark+0.13*around)*clearSky();
+#else
+    return mix(vec3(0.34,0.58,0.96),vec3(1.0,0.80,0.47),dayLight())*(1.50*spark+0.12*around)*clearSky();
+#endif
 }
 
 float reflectance(vec3 n, vec3 ray) {
@@ -362,6 +452,8 @@ float reflectance(vec3 n, vec3 ray) {
 
 #endif
 
+#include "distantWater.glsl"
+
 vec4 shade(inout AmSurface s) {
     int block = s.blockId;
     s.id = 0;
@@ -371,8 +463,10 @@ vec4 shade(inout AmSurface s) {
         float light = sat(sq(s.light.y)+0.042);
         vec3 pos = s.pos;
         bool top = s.normal.y > 0.55;
+        if (top && am_state.x > 0 && am_weather.w < 0.5 && (s.beyond > 0.5 || acrossShore()))
+            return distantWater(s, light);
         // Only open top faces need the depth measurement and reflection pass.
-        if (top && am_state.x > 0 && am_weather.w < 0.5) {
+        if (top && s.beyond < 0.5 && am_state.x > 0 && am_weather.w < 0.5) {
             s.id = 1;
             s.emission = 0.0;
             return vec4(c*vec3(0.52,0.94,1.0),0.16);
@@ -387,11 +481,25 @@ vec4 shade(inout AmSurface s) {
         vec3 reflected = reflect(ray,n);
         vec3 water = mix(body,air(reflected),gloss)*light;
         water += waterGlint(reflected)*light + 0.5*am_lampTint(pos,s.normal,vec3(1.0,0.67,0.318))*pow4(s.light.x);
+        // Falling water: the streaks of its picture run down in it, the bright ones as foam.
+        if (!top) {
+            float foam = smoothstep(0.66,0.90,s.grain);
+            water = mix(water*(1.0+5.0*(clamp(s.grain,0.60,0.70)-0.645)),vec3(0.50,0.55,0.57)*light*(0.18+0.82*dayLight()),0.55*foam);
+        }
         return vec4(sceneFog(water,pos,s.dist),0.57+0.39*gloss);
     }
 #endif
-    vec3 color = illuminated(s,c,block);
 #if AM_ROLE == AM_TRANSLUCENT
+    if (block == 6) {
+        // Ice on water is milky: what lies below it is only dark, and not to be told apart. The same color has the ice of distant land.
+        c = mix(vec3(0.016,0.0,0.176),c,s.albedo.a);
+        s.albedo.a = mix(s.albedo.a,1.0,0.86);
+    }
+#endif
+    vec3 color = illuminated(s,c,block);
+#if AM_ROLE != AM_TRANSLUCENT
+    if (block == 6 && c.b > 0.7 && c.r < 0.47)
+#endif
     if (openWorld() && am_weather.w < 0.5) {
         // Glass and ice: the flatter one looks at them, the more sky they show, and the sun glints in them.
         vec3 ray = unit(s.pos), n = s.normal, back = reflect(ray,n);
@@ -400,7 +508,6 @@ vec4 shade(inout AmSurface s) {
         color = mix(color,air(back),mirror)+sunTint()*(glint*0.75);
         s.albedo.a = sat(s.albedo.a+(1.0-s.albedo.a)*(mirror+glint));
     }
-#endif
     if (block >= 10 && block < 20 && s.vertexEmission > 0.0) {
         float bright = smoothstep(0.10,0.75,max(c.r,max(c.g,c.b)));
         if (block==10 || block==12) bright *= smoothstep(0.22,0.70,am_luma(c));
@@ -423,7 +530,7 @@ void main() {
     s.pos = am_vPos;
     s.uv = am_vUv;
     s.tint = am_vColor;
-    s.albedo = am_texel(am_vUv)*s.tint;
+    s.albedo = am_vBeyond > 0.5 ? s.tint : am_texel(am_vUv)*s.tint;
     s.lightmap = am_vLight;
     s.light = clamp(am_vLm,0.0,1.0);
     vec3 n = cross(dFdx(am_vPos),dFdy(am_vPos));
@@ -433,18 +540,24 @@ void main() {
     s.role = AM_ROLE;
     s.vary = vec4(0.0);
     s.blockId = am_vBlockId;
+    s.grain = am_vBeyond > 0.5 ? 0.645 : clamp(0.645*textureLod(gtexture,am_vUv,0.0).g/max(textureLod(gtexture,am_vUv,4.0).g,0.02),0.0,1.0);
     s.vertexEmission = am_vEmission;
     s.emission = 0.0;
     s.beyond = am_vBeyond;
     s.id = 0;
     am_color = shade(s);
+    if (am_vBeyond > 0.5) {
+        float rim = length(s.pos.xz) / max(1.0,am_cameraDelta.w);
+        if (rim >= 1.0) discard;
+        am_color.a *= 1.0 - smoothstep(0.91,1.0,rim);
+    }
 #ifdef AM_CUT
     if (am_color.a < alphaTestRef) discard;
 #endif
 #ifdef AM_WRITE_MATERIAL
     float waterDepth = (1.0 - gl_FragCoord.z) * 65536.0;
 am_material = s.id == 1 ? vec4(s.light.x, (1.0+s.light.y*254.0)/255.0,
-        floor(waterDepth)/65535.0, fract(waterDepth)) : vec4(0.0);
+        floor(waterDepth)/65535.0, fract(waterDepth)) : s.blockId == 1 ? vec4(0.0,0.0,floor(waterDepth)/65535.0,fract(waterDepth)) : vec4(0.0);
 
 #endif
 }
