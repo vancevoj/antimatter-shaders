@@ -1,0 +1,29 @@
+{
+ "schemaVersion": 1,
+ "id": "antimatter_shaders",
+ "version": "0.5.3",
+ "name": "Antimatter Shaders",
+ "description": "Client shader packs for Antimatter. Includes Cinema and Vivid.",
+ "authors": [
+  "vancevoj"
+ ],
+ "license": "LicenseRef-PolyForm-Shield-1.0.0",
+ "contact": {
+  "homepage": "https://vancevoj.com",
+  "issues": "https://github.com/vancevoj/antimatter/issues"
+ },
+ "icon": "antimatter_shaders-logo.png",
+ "environment": "client",
+ "mixins": [
+  "antimatter_shaders.mixins.json"
+ ],
+ "depends": {
+  "fabricloader": ">=0.16.10",
+  "minecraft": "26.3",
+  "java": ">=25",
+  "antimatter": ">=0.6.5"
+ },
+ "breaks": {
+  "iris": "*"
+ }
+}

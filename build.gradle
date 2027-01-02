@@ -1,0 +1,44 @@
+import antimatter.build.Addon
+import antimatter.build.Parts
+
+// Three editions out of one source: ./gradlew fabric, ./gradlew neoforge, ./gradlew standalone, or ./gradlew build for all of them.
+// Each is compiled against the same edition of Antimatter, which has to be built before. How is in buildSrc/src/main/java/antimatter/build/Addon.java.
+plugins {
+    id 'base'
+    id 'jvm-toolchains'
+}
+
+def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) }.map { it.metadata.installationPath.asFile.toPath() }
+def root = projectDir.toPath(), out = layout.buildDirectory.get().asFile.toPath()
+def antimatter = file(project.findProperty('amDir') ?: antimatter_dir).toPath()
+
+['fabric', 'neoforge', 'standalone'].each { edition ->
+    def folder = out.resolve(edition), core = antimatter.resolve('build').resolve(edition)
+    // An edition that has a build file of its own is a Gradle project.
+    def ownBuild = Parts.of(root, edition).any { new File(it.toFile(), 'build.gradle').exists() }
+
+    def join = tasks.register(edition + 'Source') {
+        description = "Puts the source of the ${edition} edition together in build/${edition}."
+        doLast {
+            if (!core.resolve('build').toFile().exists()) throw new GradleException("Antimatter is not built in ${core}. Run ./gradlew ${edition} in its folder first, on the branch ${minecraft_version}.")
+            Parts.join(root, edition, folder)
+        }
+    }
+    def made = ownBuild ? tasks.register(edition + 'Jar', GradleBuild) {
+        dependsOn join
+        dir = folder.toFile()
+        tasks = ['build']
+        buildName = 'antimatter-shaders-' + edition
+        startParameter.projectProperties = [amDir: core.toString()]
+    } : tasks.register(edition + 'Jar') {
+        dependsOn join
+        doLast { Addon.build(folder, core, jdk.get()) }
+    }
+    tasks.register(edition) {
+        group = 'build'
+        description = "Builds the ${edition} edition for Minecraft ${minecraft_version} into build."
+        dependsOn made
+        doLast { Parts.finished(folder.resolve(ownBuild ? 'build/libs' : 'build'), edition, out).each { logger.lifecycle('build/' + it.fileName) } }
+    }
+    tasks.named('assemble') { dependsOn edition }
+}

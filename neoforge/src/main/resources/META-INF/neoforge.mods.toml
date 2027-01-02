@@ -1,0 +1,31 @@
+license = "LicenseRef-PolyForm-Shield-1.0.0"
+issueTrackerURL = "https://github.com/vancevoj/antimatter/issues"
+[[mods]]
+modId = "antimatter_shaders"
+version = "0.5.3"
+displayName = "Antimatter Shaders"
+displayURL = "https://vancevoj.com"
+iconFile = "antimatter_shaders-logo.png"
+bannerFile = "antimatter_shaders-logo.png"
+authors = "vancevoj"
+description = "Client shader packs for Antimatter. Includes Cinema and Vivid."
+[[mixins]]
+config = "antimatter_shaders.mixins.json"
+[[dependencies.antimatter_shaders]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.3.0.103,)"
+ordering = "NONE"
+side = "CLIENT"
+[[dependencies.antimatter_shaders]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.3]"
+ordering = "NONE"
+side = "CLIENT"
+[[dependencies.antimatter_shaders]]
+modId = "antimatter"
+type = "required"
+versionRange = "[0.6.5,)"
+ordering = "AFTER"
+side = "CLIENT"
