@@ -216,6 +216,11 @@ public final class DhTerrain {
         return new DhTerrain(p, t, w, true);
     }
 
+    /** Its program for land has the pictures of blocks ({@link rip.antimatter.shaders.glsl.LandSkins}). */
+    public boolean pictured() {
+        return java.util.Arrays.asList(terrain.samplerNames).contains(rip.antimatter.shaders.glsl.LandSkins.ATLAS);
+    }
+
     private static Prog compile(Pipeline p, String role) {
         return compile(p, role, role.equals("dh_terrain"));
     }
@@ -240,6 +245,8 @@ public final class DhTerrain {
         return share && prog.gsh() == null ? TerrainAxes.transform(prog.vsh(), prog.fsh(), p.pack.live(prog.vsh()), p.pack.live(prog.fsh())) : prog.fsh();
     }
 
+    private static final rip.antimatter.shaders.glsl.LandSkins.Names CORNER = new rip.antimatter.shaders.glsl.LandSkins.Names("am_dhPos", "am_dhData", "am_dhUv", "Position", "ModelViewMat", "ProjMat", "gl_VertexID");
+
     private static Translator.Result translate(Pipeline p, String role, ShaderPack.Program prog, String fragment) {
         Translator.Target t = new Translator.Target();
         t.kind = Translator.Kind.GBUFFERS;
@@ -255,7 +262,16 @@ public final class DhTerrain {
         t.macros = p.pack.standard();
         t.maxGlsl = p.maxGlsl;
         if (role.equals("dh_water")) fragment = rip.antimatter.shaders.glsl.FarWater.own(fragment);
-        return Translations.translate(prog.vsh(), prog.gsh(), fragment, ShaderPack.drawBuffers(p.pack.live(prog.fsh())), t);
+        String vertex = prog.vsh();
+        // Only Antimatter's own land says which picture belongs to a corner.
+        rip.antimatter.shaders.glsl.LandSkins.Both skins = prog.gsh() != null || !rip.antimatter.shaders.compat.DistantHorizons.own() ? null
+                : rip.antimatter.shaders.glsl.LandSkins.lay(vertex, fragment, CORNER);
+        if (skins != null) {
+            vertex = skins.vertex();
+            fragment = skins.fragment();
+            t.landSkins = true;
+        } else if (role.equals("dh_terrain") || role.equals("gbuffers_terrain_solid")) Log.info("Distant land: no pictures of blocks, " + prog.name() + " takes its colour another way");
+        return Translations.translate(vertex, prog.gsh(), fragment, ShaderPack.drawBuffers(p.pack.live(prog.fsh())), t);
     }
 
     private static Prog compile(Pipeline p, String role, boolean share) {
@@ -572,6 +588,11 @@ public final class DhTerrain {
                     if (i == Translator.DH_OFFSET && !offsetData) GL20C.glDisableVertexAttribArray(i);
                     else GL20C.glEnableVertexAttribArray(i);
                 }
+                if (longer()) {
+                    GL43C.glVertexAttribFormat(Translator.DH_UV, 2, GL11C.GL_UNSIGNED_SHORT, true, 20);
+                    GL43C.glVertexAttribBinding(Translator.DH_UV, 0);
+                    GL20C.glEnableVertexAttribArray(Translator.DH_UV);
+                } else GL20C.glDisableVertexAttribArray(Translator.DH_UV);
                 layoutStride = stride;
             }
             GL43C.glBindVertexBuffer(0, vbo, 0, stride);
@@ -579,6 +600,11 @@ public final class DhTerrain {
             legacyPointers(vbo);
         }
         submitted = true;
+    }
+
+    /** Antimatter's own corners of this size have a place in the picture of all blocks at their end. */
+    private boolean longer() {
+        return offsetData && rip.antimatter.shaders.compat.DistantHorizons.own();
     }
 
     private void legacyPointers(int vbo) {
@@ -596,6 +622,10 @@ public final class DhTerrain {
             GL20C.glDisableVertexAttribArray(Translator.DH_OFFSET);
             GL30C.glVertexAttribI4ui(Translator.DH_OFFSET, 0, 0, 0, 0);
         }
+        if (longer()) {
+            GL20C.glEnableVertexAttribArray(Translator.DH_UV);
+            GL20C.glVertexAttribPointer(Translator.DH_UV, 2, GL11C.GL_UNSIGNED_SHORT, true, stride, 20L);
+        } else GL20C.glDisableVertexAttribArray(Translator.DH_UV);
     }
 
     /** DH is done with the program for this pass. */
