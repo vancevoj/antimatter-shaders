@@ -5,6 +5,8 @@
 - Antimatter Cinema and Antimatter Vivid have a new option Clouds: Shader, Vanilla or Off. Vivid can have the volumetric clouds of Cinema, and with Vanilla the clouds of other mods, such as Better Clouds, are in the picture.
 - Antimatter Cinema and Antimatter Vivid have a new option Pixel shadows: Off, 8x8, 16x16 or 32x32. Shadows come in squares that lie on the grid of the blocks, like the texels of their textures.
 - Antimatter Cinema and Antimatter Vivid: water seen from high above is calm, with a soft light of the sun on it. The waves lay in it as a pattern of crossing lines.
+- With the zoom or a spyglass, Distant Land has the pictures of its blocks with shader packs too, and where you have been the real chunks are there with everything you built.
+- Antimatter Cinema and Antimatter Vivid: you see falling water flow, near you and far away.
 - 1.21.1: shader packs that use functions of OpenGL 4, such as Mellow, work on graphics cards that end at OpenGL 3.3. ([#18](https://github.com/vancevoj/antimatter/issues/18))
 - 1.21.1: shader packs work on computers where the driver gives Minecraft exactly the OpenGL 3.2 it asks for. Every pack failed there with an error about layout(location). ([#12](https://github.com/vancevoj/antimatter-shaders/issues/12))
 - 1.21.1: the hand and what it holds no longer disappear with a shader pack next to mods that hold the hand back until the world is drawn, as some that put generated frames between the real ones do. ([#36](https://github.com/vancevoj/antimatter/issues/36))
@@ -15,9 +17,11 @@
 
 ## Next version | Minecraft 1.20.1, for Forge, Fabric and without a mod loader
 
-Everything since the first source of 1.20.1.
+The first files for 1.20.1. This is what is new since its source code came out.
 
 - Antimatter Cinema looks like a camera and less like a painting, with clouds that fade softly into mountains, and water that is dark and murky and really flows. Low has the same clouds as Medium.
+- With the zoom or a spyglass, Distant Land has the pictures of its blocks with shader packs too, and where you have been the real chunks are there with everything you built.
+- Antimatter Cinema and Antimatter Vivid: you see falling water flow, near you and far away.
 - Shader packs that use functions of OpenGL 4, such as Mellow, work on graphics cards that end at OpenGL 3.3. ([#18](https://github.com/vancevoj/antimatter/issues/18))
 - Shader packs work on computers where the driver gives Minecraft exactly the OpenGL 3.2 it asks for. Every pack failed there with an error about layout(location). ([#12](https://github.com/vancevoj/antimatter-shaders/issues/12))
 - The hand and what it holds no longer disappear with a shader pack next to mods that hold the hand back until the world is drawn, as some that put generated frames between the real ones do. ([#36](https://github.com/vancevoj/antimatter/issues/36))
