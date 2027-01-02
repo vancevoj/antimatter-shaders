@@ -60,7 +60,7 @@ final class DhLand {
         }
         for (String sampler : g.samplerNames) {
             switch (sampler) {
-                case "noisetex", "shadowcolor0", "shadowcolor1", "shadowtex0", "shadowtex1" -> {}
+                case "noisetex", rip.antimatter.shaders.glsl.LandSkins.SAMPLER, rip.antimatter.shaders.glsl.LandSkins.ATLAS, "shadowcolor0", "shadowcolor1", "shadowtex0", "shadowtex1" -> {}
                 default -> { return false; }
             }
         }

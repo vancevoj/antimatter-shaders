@@ -276,6 +276,7 @@ final class NativeStages {
                 int id, blockId;
                 float vertexEmission;
                 float beyond;
+                float grain; // how bright the block's picture is here, without its tint
             };
             vec4 am_vanillaFog(vec4 c,float d) {
                 float f = smoothstep(fogStart, max(fogEnd,fogStart+0.001),d);
@@ -316,7 +317,13 @@ final class NativeStages {
                 s.pos = am_vPos;
                 s.uv = am_vUv;
                 s.tint = am_vColor;
-                s.albedo = am_texel(am_vUv)*s.tint;
+                vec4 picture = am_texel(am_vUv);
+                s.albedo = picture*s.tint;
+            #ifdef AM_LAND_GRAIN
+                s.grain = AM_LAND_GRAIN; // real chunks far away (LandSkins)
+            #else
+                s.grain = picture.g;
+            #endif
                 s.lightmap = am_vLight;
                 s.light = clamp(am_vLm,0.0,1.0);
                 vec3 n = cross(dFdx(am_vPos),dFdy(am_vPos));

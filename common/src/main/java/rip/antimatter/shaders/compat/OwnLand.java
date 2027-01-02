@@ -38,11 +38,11 @@ public final class OwnLand implements DistantHorizons.Link, LandBridge.Painter {
 
     /** Corners in a buffer of the graphics card. */
     private static final class Mesh implements LandBridge.Mesh {
-        private int buffer;
+        private int buffer, stride = 16;
 
         @Override
         public void upload(ByteBuffer data, int count) {
-            learn(data, count);
+            stride = Math.max(16, data.remaining() / Math.max(1, count));
             if (buffer == 0) buffer = GL15C.glGenBuffers();
             GL15C.glBindBuffer(GL15C.GL_ARRAY_BUFFER, buffer);
             GL15C.glBufferData(GL15C.GL_ARRAY_BUFFER, data, GL15C.GL_STATIC_DRAW);
@@ -84,26 +84,15 @@ public final class OwnLand implements DistantHorizons.Link, LandBridge.Painter {
         return p != null && p.dh != null && p.dh.joined && LandBridge.here() && Shaders.enabled() ? Math.max(game, 4 * Math.min(4096, LandBridge.range())) : game;
     }
 
-    /** The game's block for everything land is made of, learned from the first corners made of it. 0: not seen yet. */
-    private static final int[] STATES = new int[16];
     private static final float[] BLOCKS = new float[16];
     private static rip.antimatter.shaders.render.Ids blocksOf;
-
-    private static void learn(ByteBuffer data, int count) {
-        for (int at = data.position(), end = at + count / 4 * 64; at < end; at += 64) {
-            int kind = data.get(at + 12) & 15;
-            if (STATES[kind] == 0) {
-                STATES[kind] = data.getShort(at + 14) & 0xFFFF;
-                blocksOf = null;
-            }
-        }
-    }
 
     /** The pack's numbers for them, by kind. */
     public static float[] blocks(rip.antimatter.shaders.render.Ids ids) {
         if (blocksOf != ids) {
             blocksOf = ids;
-            for (int i = 0; i < 16; i++) BLOCKS[i] = STATES[i] == 0 || ids == null ? -1 : ids.block(net.minecraft.world.level.block.Block.stateById(STATES[i]));
+            int[] states = LandBridge.blocks();
+            for (int i = 0; i < 16; i++) BLOCKS[i] = ids == null ? -1 : ids.block(net.minecraft.world.level.block.Block.stateById(states[i]));
         }
         return BLOCKS;
     }
@@ -111,6 +100,17 @@ public final class OwnLand implements DistantHorizons.Link, LandBridge.Painter {
     @Override
     public boolean skyLow() {
         return false;
+    }
+
+    @Override
+    public boolean pictures() {
+        return true;
+    }
+
+    @Override
+    public boolean real() {
+        Pipeline p = Shaders.pipeline();
+        return p != null && p.dh != null && p.dh.pictured();
     }
 
     @Override
@@ -233,6 +233,7 @@ public final class OwnLand implements DistantHorizons.Link, LandBridge.Painter {
         try {
             LandBridge.draw(water, (m, x, y, z, first, count) -> {
                 dh.modelOffset(s, (float) (x - s.camX), (float) (y - s.camY), (float) (z - s.camZ));
+                dh.format(((Mesh) m).stride);
                 dh.vertexBuffer(((Mesh) m).buffer);
                 for (int from = first, left = count; left > 0; from += MOST, left -= MOST) {
                     GL11C.glDrawElements(GL11C.GL_TRIANGLES, Math.min(left, MOST) / 4 * 6, GL11C.GL_UNSIGNED_INT, from / 4 * 24L);

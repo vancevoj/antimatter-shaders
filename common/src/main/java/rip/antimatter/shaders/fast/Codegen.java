@@ -682,6 +682,7 @@ public final class Codegen {
                     int id;
                     int blockId;
                     float vertexEmission;
+                    float grain;
                 };
                 // the resource pack's normal and specular maps at this texel (labPBR layout; flat and zero without them)
                 vec4 am_normalMap(AmSurface s) { return texture(am_normals, s.uv); }
@@ -742,7 +743,7 @@ public final class Codegen {
         sb.append("void main() {\n");
         sb.append("    AmSurface s;\n");
         sb.append("    s.tint = am_vColor;\n");
-        sb.append("    s.albedo = texture(Sampler0, am_vUv) * am_vColor * ColorModulator;\n");
+        sb.append("    s.albedo = texture(Sampler0, am_vUv);\n    s.grain = s.albedo.g;\n    s.albedo *= am_vColor * ColorModulator;\n");
         if (role.alphaRef() > 0) {
             sb.append("    if (s.albedo.a < ").append(role.alphaRef()).append(") discard;\n");
         }

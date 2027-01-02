@@ -2385,6 +2385,8 @@ public final class Pipeline {
     int texture(String name, String glslType, int stage) {
         if (name.equals(PlacedLamps.SAMPLER)) return hues;
         if (name.equals(NoiseVolume.SAMPLER)) return noiseVolume;
+        if (name.equals(rip.antimatter.shaders.glsl.LandSkins.SAMPLER)) return LandSheetTexture.get();
+        if (name.equals(rip.antimatter.shaders.glsl.LandSkins.ATLAS)) return LandSheetTexture.blocks();
         int b = ShaderPack.bufferIndex(name);
         Map<String, Integer> cs = custom.get(STAGE_NAMES[stage]);
         String kind = RawTexture.kind(glslType);
