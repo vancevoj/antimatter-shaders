@@ -119,14 +119,18 @@ abstract class GameRendererShadersMixin {
         }
     }
 
-    /** Vanilla's hand moment with a pack: only translucent held blocks are left to draw (the opaque hand went before deferred). */
+    /**
+     * Vanilla's hand moment with a pack: only translucent held blocks are left to draw (the opaque hand went before
+     * deferred), or all of it when another mod kept the early pass from drawing.
+     */
     @WrapOperation(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V"))
     private void antimatterShaders$hands(ItemInHandRenderer renderer, float partialTick, PoseStack poseStack, MultiBufferSource.BufferSource buffer,
                                          LocalPlayer player, int light, Operation<Void> original) {
         if (Hand.pass == Hand.TRANSLUCENT && !Hand.anyTranslucent(player)) {
             return;
         }
+        if (Hand.pass == Hand.OPAQUE) Hand.drawn();
         original.call(renderer, partialTick, poseStack, buffer, player, light);
-        if (Hand.pass == Hand.TRANSLUCENT) Shaders.handDrawn();
+        if (Hand.pass == Hand.TRANSLUCENT || Hand.pass == Hand.ALL) Shaders.handDrawn();
     }
 }

@@ -31,13 +31,41 @@ public final class Hand {
     public static final int NONE = 0;
     public static final int OPAQUE = 1;
     public static final int TRANSLUCENT = 2;
+    /** Everything held, at vanilla's hand moment: the early pass did not get to draw it. */
+    public static final int ALL = 3;
     public static int pass = NONE;
+    /** The early pass of this frame came as far as the hands. Another mod may hold the hand back until its own moment (frame generation does). */
+    private static boolean drawn;
 
     private static final Matrix4f SAVED_PROJECTION = new Matrix4f();
     private static final Matrix4f VIEW = new Matrix4f();
     private static final Quaternionf ROT = new Quaternionf();
 
     private Hand() {
+    }
+
+    /** A new frame: no hand drawn yet. */
+    static void begin() {
+        drawn = false;
+    }
+
+    /** The early pass has reached the hands of this frame. */
+    public static void drawn() {
+        drawn = true;
+    }
+
+    /** Vanilla's hand moment: what the early pass left, or all of it when that pass was kept from drawing. */
+    static int later() {
+        return drawn ? TRANSLUCENT : ALL;
+    }
+
+    /** Whether the running pass leaves out a batch of this kind: the other pass draws it. */
+    public static boolean leavesOut(int kind) {
+        return leavesOut(pass, kind);
+    }
+
+    static boolean leavesOut(int pass, int kind) {
+        return (pass == OPAQUE || pass == TRANSLUCENT) && (kind == Draw.HAND_TRANSLUCENT) != (pass == TRANSLUCENT);
     }
 
     public static void depthRange() {
@@ -47,6 +75,7 @@ public final class Hand {
     /** The opaque hand, now (the main depth and the world's matrices stay as they were). */
     @SuppressWarnings("resource")
     static void renderOpaque() {
+        begin();
         Minecraft mc = Minecraft.getInstance();
         GameRendererHandAccessor gr = (GameRendererHandAccessor) mc.gameRenderer;
         if (!gr.antimatterShaders$renderHand() || mc.player == null) {

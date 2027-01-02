@@ -2744,7 +2744,7 @@ public final class Pipeline {
         if (rip.antimatter.shaders.compat.Veil.PRESENT) targets.keepDepth(worldDepth());
         bindDefault();
         Hand.depthRange();
-        Hand.pass = Hand.TRANSLUCENT;
+        Hand.pass = Hand.later();
         handActive = true;
         Draw.phase = Draw.HAND_PHASE;
         Draw.tag = Draw.tag(Draw.HAND, -1);
