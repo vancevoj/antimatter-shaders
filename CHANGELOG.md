@@ -35,6 +35,19 @@ The first files for 1.20.1. This is what is new since its source code came out.
 - The quality of Antimatter Cinema and Antimatter Vivid has a lock too while Best Graphics is on, and the menus have the color you choose in Antimatter's settings.
 - Antimatter Shaders speaks Spanish when Minecraft does.
 
+## Next version | Minecraft 1.12.2, 1.8.9 and 1.7.10, for Forge and without a mod loader
+
+What is new since their source code came out.
+
+- Antimatter Cinema looks like a camera and less like a painting: real colors, softer clouds that fade into mountains, and water that is dark and murky and really flows.
+- Antimatter Cinema and Antimatter Vivid: you see falling water flow, clouds stay behind it, and water seen from high above is calm with a soft light of the sun.
+- Antimatter Cinema and Antimatter Vivid have a new option Clouds: Shader, Vanilla or Off. Vivid can have the volumetric clouds of Cinema, and Cinema the clouds of Minecraft.
+- Antimatter Cinema and Antimatter Vivid have a new option Pixel shadows: Off, 8x8, 16x16 or 32x32. Shadows come in squares that lie on the grid of the blocks, like the texels of their textures.
+- Antimatter Cinema and Antimatter Vivid: Distance haze goes from 0 to 2, over Distant Land too.
+- Where you zoom in on a place you have been to, its real chunks are there with shader packs too, with everything you built.
+- Antimatter Vivid: seen from above, lakes no longer shine through Minecraft's clouds.
+- The color you choose in Antimatter's settings is the color of the shader pack menus too.
+
 ## 0.5.2 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
 - 26.4.1: the world is no longer black with shader packs on AMD graphics cards with AMD's own driver, which is every AMD card on Windows. The driver's compiler lost values in long programs, now it gets them already simplified. This was so with nearly every pack, Antimatter Cinema and Vivid too. ([#5](https://github.com/vancevoj/antimatter-shaders/issues/5))
