@@ -506,6 +506,11 @@ public final class World {
         RenderPipeline p = name == null ? null : NAMES.get(name);
         Role x = p == null ? null : role(p, kind, hand);
         Geometry g = x == null ? null : geometry(p, x);
+        if (p != null && x == null && hand == 0 && !p.getShaders().get(ShaderType.VERTEX).getNamespace().equals("minecraft") && p.getColorTargetStates().size() < 2) {
+            c.skip = c.guest = true;
+            Log.info("A mod draws into the world with a shader of its own: " + name);
+            return c;
+        }
         if (g == null || x == Role.CLOUDS && !clouds()) {
             if (p == null) Log.warn("Unknown pipeline " + name);
             c.skip = true;

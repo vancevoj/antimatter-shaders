@@ -578,6 +578,16 @@ final class Screens {
         int b = ShaderPack.bufferIndex(name);
         boolean real = !world && b >= 0 && b < 16 && (written & 1 << b) != 0;
         if (!real && textures.find(world ? "gbuffers" : stage.equals("final") ? "composite" : stage, name, dimensions(glsl), out)) return null;
+        if (turned != null && name.equals(TURNED)) {
+            out[0] = turned.view;
+            out[1] = Gpu.sampler(Gpu.NEAREST | Gpu.CLAMP);
+            return turned;
+        }
+        if (guest != null && name.equals(GUEST)) {
+            out[0] = guest.view;
+            out[1] = Gpu.sampler(Gpu.NEAREST | Gpu.CLAMP);
+            return guest;
+        }
         if (name.startsWith(Aside.IMAGE)) {
             Image s = small[name.charAt(Aside.IMAGE.length()) - '0'];
             out[0] = (s == null ? black : s).view;
@@ -663,6 +673,123 @@ final class Screens {
 
     private Screen.Set set(Program p, Names names) {
         return Screen.set(p, kept.computeIfAbsent(p, k -> new Screen.Kept()), sets, names, r.uniformRoom);
+    }
+
+    // ---- what mods draw into the world with shaders of their own
+
+    /**
+     * No pack has a program for such things, Better Clouds' clouds for one. They are drawn with the mod's own pipeline into a clear picture of the kind the
+     * game has, and that is laid over what the pack has drawn so far. Blending on nothing leaves colours that are as weak already as they are clear.
+     * The game counts depth backwards, far is 0, and packs want far at 1: the world's depth is turned round for the mod, and what it writes is turned back.
+     */
+    static final String GUEST = "amGuest";
+    private static final String GUEST_OVER = """
+            #version 130
+            uniform sampler2D amGuest;
+            varying vec2 uv;
+            void main() {
+                vec4 c = texture2D(amGuest, uv);
+                if (c == vec4(0.0)) discard;
+                gl_FragData[0] = c;
+                gl_FragData[1] = c;
+            }
+            """;
+    private static final String TURNED = "amTurned";
+    private static final String TURN = """
+            #version 130
+            uniform sampler2D amTurned;
+            varying vec2 uv;
+            void main() {
+                gl_FragDepth = 1.0 - texture2D(amTurned, uv).r;
+            }
+            """;
+    private Image guest, guestDepth, turned;
+    private Screen over, turner;
+    private long turnAll, turnNearer;
+    /** The pass for them is open, and the world's is not. */
+    boolean guesting;
+
+    /** Opens the clear picture. {@code format}: of the game's own, which the pipelines of mods are made for. */
+    void guest(int format) {
+        int w = r.targets.width, h = r.targets.height;
+        if (guest == null || guest.width != w || guest.height != h || guest.format != format) {
+            if (guest != null) guest.close();
+            if (guestDepth != null) guestDepth.close();
+            guest = new Image("mods", format, w, h, 1, 2, 1, false, Image.DRAWN);
+            guestDepth = Image.depth("depth for mods", w, h, 1);
+            Passes.forget();
+            changed();
+        }
+        if (over == null) {
+            PackInfo.Program clouds = r.info.geometry.get(Role.CLOUDS.program);
+            int to = clouds == null || clouds.drawBuffers == null || clouds.drawBuffers.length == 0 ? 0 : clouds.drawBuffers[0];
+            PackInfo.Program p = new PackInfo.Program();
+            p.name = "antimatter_mods";
+            p.folder = "";
+            // Our own packs note in a second buffer where water is, and what covers the water takes that away.
+            boolean mark = r.pack.nativeFormat() && r.targets.buffers[2] != null;
+            p.drawBuffers = mark ? new int[]{to, 2} : new int[]{to};
+            p.blend = mark ? Map.of(to, new PackInfo.Blend(false, 1, 0x303, 1, 0x303), 2, new PackInfo.Blend(false, 0, 0x303, 0, 0x303)) : Map.of(to, new PackInfo.Blend(false, 1, 0x303, 1, 0x303));
+            p.sources.put(Stage.VERTEX, "#version 120\nvarying vec2 uv;\nvoid main() {\n    gl_Position = ftransform();\n    uv = gl_MultiTexCoord0.xy;\n}\n");
+            p.sources.put(Stage.FRAGMENT, mark ? GUEST_OVER : GUEST_OVER.replace("    gl_FragData[1] = c;\n", ""));
+            over = make(p);
+            p = new PackInfo.Program();
+            p.name = "antimatter_mods_depth";
+            p.folder = "";
+            p.drawBuffers = new int[0];
+            p.sources.put(Stage.VERTEX, "#version 120\nvarying vec2 uv;\nvoid main() {\n    gl_Position = ftransform();\n    uv = gl_MultiTexCoord0.xy;\n}\n");
+            p.sources.put(Stage.FRAGMENT, TURN);
+            turner = make(p);
+            if (over == null || turner == null) throw new IllegalStateException("the programs for what mods draw could not be made");
+            long only = Passes.pass(new int[0], r.targets.depth.format, 0);
+            turnAll = turner.program.pipeline(new Program.State(only, Program.Vertices.NONE, VK12.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP, false, 3 | VK12.VK_COMPARE_OP_ALWAYS << 2, 0, 0, List.of(), 0, -1, false, false));
+            turnNearer = turner.program.pipeline(new Program.State(only, Program.Vertices.NONE, VK12.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP, false, 3 | VK12.VK_COMPARE_OP_LESS << 2, 0, 0, List.of(), 0, -1, false, false));
+        }
+        turnDepth(r.targets.depth, guestDepth, turnAll);
+        int[] formats = {format};
+        long pass = Passes.pass(formats, r.targets.depth.format, 0);
+        Passes.begin(r.commands, Passes.pass(formats, r.targets.depth.format, Passes.CLEAR), Passes.frame(pass, w, h, guest.target, guestDepth.target), 0, 0, w, h, 1, new float[5], true);
+        guesting = true;
+    }
+
+    private void turnDepth(Image from, Image to, long pipeline) {
+        VkCommandBuffer c = r.commands;
+        turned = from;
+        long pass = Passes.pass(new int[0], to.format, 0);
+        Passes.begin(c, pass, Passes.frame(pass, to.width, to.height, to.target), 0, 0, to.width, to.height, 0, null, true);
+        Passes.view(c, 0, 0, to.width, to.height, 0, 1);
+        Passes.scissor(c, 0, 0, to.width, to.height);
+        VK12.vkCmdBindPipeline(c, VK12.VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+        Screen.bind(c, VK12.VK_PIPELINE_BIND_POINT_GRAPHICS, turner.program, set(turner.program, screenNames).handle, r.uniformAt);
+        VK12.vkCmdDraw(c, 4, 1, 0, 0);
+        VK12.vkCmdEndRenderPass(c);
+        Gpu.barrier(c, Gpu.STAGE_DEPTH, Gpu.WRITE, Gpu.STAGE_ALL, Gpu.READ | Gpu.WRITE);
+    }
+
+    /** What was drawn there goes into the pack's picture. The world's pass can begin again after it. */
+    void guestDone() {
+        guesting = false;
+        VkCommandBuffer c = r.commands;
+        VK12.vkCmdEndRenderPass(c);
+        Gpu.barrier(c, Gpu.STAGE_COLOR | Gpu.STAGE_DEPTH, Gpu.WRITE, Gpu.STAGE_ALL, Gpu.READ | Gpu.WRITE);
+        if (Dump.now()) Dump.image(c, "mods", guest);
+        turnDepth(guestDepth, r.targets.depth, turnNearer);
+        int n = over.writes.length;
+        long[] views = new long[n];
+        int[] formats = new int[n];
+        for (int i = 0; i < n; i++) {
+            Image to = r.targets.buffers[over.writes[i]].main();
+            views[i] = to.target;
+            formats[i] = to.format;
+        }
+        draw(over, set(over.program, screenNames), views, formats, guest.width, guest.height, Passes.LOAD);
+        Gpu.barrier(c, Gpu.STAGE_COLOR, Gpu.WRITE, Gpu.STAGE_ALL, Gpu.READ | Gpu.WRITE);
+    }
+
+    void dropGuest() {
+        if (guest != null) guest.close();
+        if (guestDepth != null) guestDepth.close();
+        guest = guestDepth = turned = null;
     }
 
     // ---- what has been written and not yet waited for
@@ -1175,6 +1302,7 @@ final class Screens {
         else if (join != null) join.close();
         if (larger != null) larger.close();
         dropSmall();
+        dropGuest();
         levels.close();
         shadow.close();
         if (textures != null) textures.close();

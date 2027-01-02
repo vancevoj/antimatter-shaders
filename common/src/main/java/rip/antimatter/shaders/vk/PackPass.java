@@ -56,6 +56,8 @@ public final class PackPass extends VulkanRenderPass {
         boolean waits;
         /** Nothing is drawn. */
         boolean skip;
+        /** A mod draws with a shader of its own: nothing of the pack answers for it ({@link PackPass#guest}). */
+        boolean guest;
         /** Sky: only where nothing is ({@link Program#FREE}), and it may wait until everything solid is there. */
         boolean free, sky;
         /** Land: only its depth, and then its light where that depth is still the one in front. Null: both in one. */
@@ -167,6 +169,7 @@ public final class PackPass extends VulkanRenderPass {
     @Override
     public void setPipeline(BackendRenderPipeline pipeline) {
         this.pipeline = (VulkanRenderPipeline) pipeline;
+        constants = null;
         uniforms.clear();
         uniforms.size(this.pipeline.maxUniformBinding() + 1);
         try {
@@ -209,7 +212,13 @@ public final class PackPass extends VulkanRenderPass {
 
     @Override
     public void pushConstants(ByteBuffer value) {
+        if (choice == null || !choice.guest) return; // the pack's programs have their own
+        constants = new byte[value.remaining()];
+        value.get(value.position(), constants);
     }
+
+    /** What a mod has given its own pipeline. */
+    private byte[] constants;
 
     @Override
     public void setViewport(int x, int y, int w, int h) {
@@ -493,9 +502,37 @@ public final class PackPass extends VulkanRenderPass {
         draw(d, false, 0, 0, 0, 0, 0);
     }
 
-    private void draw(Draw d, boolean indexed, int count, int instances, int first, int vertexOffset, int firstInstance) {
-        if (Level.broken()) return;
+    /**
+     * Gets everything ready for a draw with the mod's own pipeline, as the game itself would do it, into a picture for such things. True: the parent draws it. It costs two
+     * turns of the pass for everything that follows each other, whatever the number of draws.
+     */
+    private boolean guest() {
+        if (choice == null || !choice.guest || Level.broken()) return false;
         try {
+            if (!renderer.screens.guesting) {
+                land();
+                if (SKY.n > 0) sky();
+            }
+            if (!renderer.guests()) return false;
+            Object[] all = uniforms.toArray();
+            super.setPipeline(pipeline);
+            for (int i = 0; i < all.length; i++) if (all[i] != null) super.setUniform(i, all[i]);
+            if (constants != null) try (MemoryStack stack = MemoryStack.stackPush()) {
+                super.pushConstants(stack.malloc(4, constants.length).put(0, constants));
+            }
+            Passes.scissor(c(), sx, sy, sw, sh);
+            renderer.draws++;
+            return true;
+        } catch (Throwable t) {
+            Level.trouble(t);
+            return false;
+        }
+    }
+
+    private void draw(Draw d, boolean indexed, int count, int instances, int first, int vertexOffset, int firstInstance) {
+        if (Level.broken() || choice == null || choice.skip && choice.then == null) return;
+        try {
+            renderer.guestsGone();
             for (Choice c = choice; c != null; c = c.then) {
                 if (c.skip) continue;
                 if (c.waits && indexed && !renderer.late) {
@@ -521,11 +558,19 @@ public final class PackPass extends VulkanRenderPass {
 
     @Override
     public void drawIndexed(int count, int instances, int first, int vertexOffset, int firstInstance) {
+        if (guest()) {
+            super.drawIndexed(count, instances, first, vertexOffset, firstInstance);
+            return;
+        }
         draw(c -> VK12.vkCmdDrawIndexed(c, count, instances, first, vertexOffset, firstInstance), true, count, instances, first, vertexOffset, firstInstance);
     }
 
     @Override
     public void multiDrawIndexed(IntBuffer p, int instances, int firstInstance, int draws) {
+        if (guest()) {
+            super.multiDrawIndexed(p, instances, firstInstance, draws);
+            return;
+        }
         draw(c -> EXTMultiDraw.nvkCmdDrawMultiIndexedEXT(c, draws, MemoryUtil.memAddress(p), instances, firstInstance, VkMultiDrawIndexedInfoEXT.SIZEOF, 0L));
     }
 
@@ -536,16 +581,28 @@ public final class PackPass extends VulkanRenderPass {
 
     @Override
     public void drawIndexedIndirect(GpuBufferSlice commands, int draws) {
+        if (guest()) {
+            super.drawIndexedIndirect(commands, draws);
+            return;
+        }
         draw(c -> VK12.vkCmdDrawIndexedIndirect(c, ((VulkanGpuBuffer) commands.buffer()).vkBuffer(), commands.offset(), draws, VkDrawIndexedIndirectCommand.SIZEOF));
     }
 
     @Override
     public void draw(int count, int instances, int first, int firstInstance) {
+        if (guest()) {
+            super.draw(count, instances, first, firstInstance);
+            return;
+        }
         draw(c -> VK12.vkCmdDraw(c, count, instances, first, firstInstance));
     }
 
     @Override
     public void multiDraw(IntBuffer p, int instances, int firstInstance, int draws) {
+        if (guest()) {
+            super.multiDraw(p, instances, firstInstance, draws);
+            return;
+        }
         draw(c -> EXTMultiDraw.nvkCmdDrawMultiEXT(c, draws, MemoryUtil.memAddress(p), instances, firstInstance, VkMultiDrawInfoEXT.SIZEOF));
     }
 
@@ -556,6 +613,10 @@ public final class PackPass extends VulkanRenderPass {
 
     @Override
     public void drawIndirect(GpuBufferSlice commands, int draws) {
+        if (guest()) {
+            super.drawIndirect(commands, draws);
+            return;
+        }
         draw(c -> VK12.vkCmdDrawIndirect(c, ((VulkanGpuBuffer) commands.buffer()).vkBuffer(), commands.offset(), draws, VkDrawIndirectCommand.SIZEOF));
     }
 

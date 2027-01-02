@@ -442,6 +442,7 @@ public final class Renderer implements PackRenderer {
 
     /** The next draw goes to other buffers (a pack with more than the card takes at a time). */
     void turn(int group) {
+        guestsGone();
         leave();
         world.open = group;
         enter(false, false);
@@ -450,7 +451,27 @@ public final class Renderer implements PackRenderer {
     /** Debug: what comes after the world's pass was left. */
     private String why = "left";
 
+    /** A mod is about to draw with a pipeline of its own: the world's pass makes room for the one of such things. False: its kind of picture is not ours. */
+    boolean guests() {
+        if (screens.guesting) return true;
+        RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        if (VulkanConst.toVk(main.getDepthTexture().getFormat()) != targets.depth.format) return false;
+        why = "mods";
+        leave();
+        screens.guest(VulkanConst.toVk(main.getColorTexture().getFormat()));
+        Passes.view(commands, state.stepX, state.stepY, targets.width, targets.height, 0, 1);
+        return true;
+    }
+
+    /** The world goes on. */
+    void guestsGone() {
+        if (!screens.guesting) return;
+        screens.guestDone();
+        enter(false, false);
+    }
+
     void leave() {
+        if (screens.guesting) screens.guestDone();
         if (!inside) return;
         inside = false;
         Watch.counted(commands);
@@ -462,6 +483,7 @@ public final class Renderer implements PackRenderer {
     /** Solid things are done: the depth is kept, the deferred passes run, blended things follow. */
     public void translucents() {
         if (late) return;
+        guestsGone();
         if (distance != null && distance.due) distance.solid(); // there is nothing near
         if (pass != null && inside) pass.shines();
         late = true;
@@ -485,6 +507,7 @@ public final class Renderer implements PackRenderer {
 
     /** The game closed its pass: the last passes, and the picture goes where the game wants it. */
     void finish() {
+        guestsGone();
         if (inside) pass.shines(); // nothing blended came in this frame
         Occlusion.picture = null;
         why = "blended hand";
@@ -515,6 +538,10 @@ public final class Renderer implements PackRenderer {
     /** Something went wrong in the middle of a frame: the command buffer is left in a state the game can go on with. */
     void abandon() {
         Occlusion.picture = null;
+        if (commands != null && screens.guesting) {
+            screens.guesting = false;
+            VK12.vkCmdEndRenderPass(commands);
+        }
         if (commands != null && inside) leave();
         if (commands != null) Gpu.full(commands);
         drawing = null;
@@ -529,6 +556,7 @@ public final class Renderer implements PackRenderer {
     public void release() {
         targets.close();
         screens.dropSmall();
+        screens.dropGuest();
         if (distance != null) distance.release();
         screens.shadow.release(); // and the core stops keeping land for the light
         changed();
