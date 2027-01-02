@@ -4,6 +4,19 @@
 
 - Antimatter Cinema and Antimatter Vivid: water seen from high above is calm, with a soft light of the sun on it. The waves lay in it as a pattern of crossing lines.
 - Antimatter Shaders speaks Spanish when Minecraft does, for Spain and for every country in Latin America.
+- 1.21.1: Bliss 3.0.0 has its water near you again. Packs that test the transparency themselves got a fixed value instead of their own, and Bliss gives its water less than that.
+
+## Next version | Minecraft 1.20.1, for Forge, Fabric and without a mod loader
+
+Everything since the first source of 1.20.1.
+
+- Antimatter Cinema looks like a camera and less like a painting, with clouds that fade softly into mountains, and water that is dark and murky and really flows. Low has the same clouds as Medium.
+- Antimatter Cinema and Antimatter Vivid: water seen from high above is calm, ice looks the same near you and in Distant Land, and ice, glass, slime and every other see-through block in your hand looks right over water and ice.
+- Bliss 3.0.0 works. ([#9](https://github.com/vancevoj/antimatter-shaders/issues/9))
+- The outline of the block you look at is where the block is with packs that draw a smaller picture and enlarge it themselves. ([#7](https://github.com/vancevoj/antimatter-shaders/issues/7))
+- Programs of packs with very many settings are much shorter, so other mods that search them no longer make the game stand still. ([#8](https://github.com/vancevoj/antimatter-shaders/issues/8))
+- The quality of Antimatter Cinema and Antimatter Vivid has a lock too while Best Graphics is on, and the menus have the color you choose in Antimatter's settings.
+- Antimatter Shaders speaks Spanish when Minecraft does.
 
 ## 0.5.2 | Minecraft 1.21.1 and 26.4.1, for NeoForge, Fabric and without a mod loader
 
